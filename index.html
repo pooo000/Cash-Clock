@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cash Clock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+/* VOICE   calm and exact, like a good pharmacist: says what will happen, when, and what to do
+   IDEA    cash moves like a tide: insurer payouts bring it in, bills take it out; the clock warns you before low tide
+   PICTURE a deep-sea band with one large dial; inside the dial, the next 30 days of balance drawn as a tide around a zero line
+   COLOUR  deep sea navy, sea-glass, coral only for "below $0", sun only for "under your cushion"; the rest of the page is cool foam and ink
+   TYPE    Archivo throughout; expanded and heavy for the headline and big figures, normal width for reading, tabular numbers everywhere
+   LAYOUT  one full-bleed band holds the answer (headline, the fix, the dial); below it, quiet sections ruled with hairlines, no boxes */
+:root{color-scheme:light dark;
+--sea:#0c2236;--glass:#7fd6c6;--coral:#f45b5b;--sun:#ffb547;
+--bg:light-dark(#f2f5f4,#06141f);--paper:light-dark(#ffffff,#0b1f2e);--sunk:light-dark(#e8eeed,#10283a);
+--ink:light-dark(#0c2236,#e6efef);--ink2:light-dark(#4e606e,#9cb2bb);--ink3:light-dark(#8494a0,#69838f);
+--line:light-dark(#d8e0e2,#1b3546);--line2:light-dark(#b6c4c9,#2a495d);
+--acc:light-dark(#11695d,#7fd6c6);--accw:light-dark(rgba(17,105,93,.11),rgba(127,214,198,.15));
+--pos:light-dark(#0f7a5c,#6fd3b2);--neg:light-dark(#cc2f36,#ff8c8c);
+--short:#f45b5b;--tight:#ffb547;--okdot:light-dark(#3aa595,#5cc2b2);
+--hi:#eef6f5;--hi2:#a8c0c7;--hi3:#7593a0;--hl:rgba(255,255,255,.13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;font-stretch:100%;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--glass);outline-offset:2px}
+.tn{font-variant-numeric:tabular-nums}
+.neg{color:var(--neg);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* the sea band: header, today's news, and on the clock view the hero */
+.band{background:var(--sea);color:var(--hi)}
+.band .neg{color:#ff9a9a}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:14px clamp(16px,3.2vw,44px);max-width:1360px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:760;font-size:18px;font-stretch:116%;letter-spacing:-.01em;white-space:nowrap}
+.nav{display:flex;gap:2px;margin-right:auto;overflow-x:auto;scrollbar-width:none}
+.nav a{flex:none;display:block;padding:8px 12px;color:var(--hi2);text-decoration:none;font-weight:560;font-size:15px;white-space:nowrap;border-radius:8px}
+.nav a:hover{color:var(--hi);background:rgba(255,255,255,.06)}
+.nav a[aria-current=page]{color:var(--hi);background:rgba(127,214,198,.13)}
+.tm{display:flex;align-items:center;gap:14px}
+.day{line-height:1.2;text-align:right}
+.day b{display:block;font-weight:700;font-size:16px;font-stretch:110%;white-space:nowrap}
+.day span{font-size:12.5px;color:var(--hi2);white-space:nowrap}
+.ctl{display:flex;gap:6px}
+.b{min-height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);color:var(--ink);font-weight:620;font-size:14px;cursor:pointer;white-space:nowrap}
+.b:hover{background:var(--sunk)}
+.b.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.b:disabled{opacity:.45;cursor:default}
+.band .b{background:transparent;border-color:rgba(255,255,255,.24);color:var(--hi)}
+.band .b:hover{background:rgba(255,255,255,.08)}
+.band .b.pri,.b.glass{background:var(--glass);border-color:var(--glass);color:#0c2236}
+.band .b.pri:hover,.b.glass:hover{background:#9be3d6}
+.news{max-width:1360px;margin:0 auto;padding:0 clamp(16px,3.2vw,44px) 12px;font-size:14px;color:var(--hi2)}
+.news b{color:var(--hi);font-weight:650}
+.news:empty{display:none}
+@media(max-width:1000px){.nav{order:3;width:100%;margin:0 -4px}.tm{margin-left:auto}}
+@media(max-width:560px){.tm{width:100%;justify-content:space-between;margin:0}.day{text-align:left}}
+</style>
+</head>
+<body>
+<div class="band">
+  <header class="top">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.6" fill="none" stroke="#2e5a6c" stroke-width="3"/><path d="M13 2.4a10.6 10.6 0 0 1 9.2 5.3" fill="none" stroke="#f45b5b" stroke-width="3" stroke-linecap="round"/><path d="M6.4 15.6c1.6-1.6 3.1-1.6 4.6 0s3.1 1.6 4.6 0 3.1-1.6 4.6 0" fill="none" stroke="#7fd6c6" stroke-width="1.8" stroke-linecap="round"/></svg>Cash Clock</div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#clock" data-v="clock">Clock</a>
+      <a href="#payers" data-v="payers">Payers</a>
+      <a href="#numbers" data-v="numbers">Your numbers</a>
+      <a href="#learning" data-v="learning">How it learns</a>
+    </nav>
+    <div class="tm">
+      <div class="day"><b id="daylab">Sat, Dec 5</b><span id="daysub">Demo day 1</span></div>
+      <div class="ctl">
+        <button class="b pri" id="next" type="button">Next day</button>
+        <button class="b" id="play" type="button">Play 2 weeks</button>
+        <button class="b" id="restart" type="button">Restart</button>
+      </div>
+    </div>
+  </header>
+  <div class="news" id="news" aria-live="polite"></div>
+</div>
+
+<style>
+.view[hidden]{display:none}
+.wrap{max-width:1360px;margin:0 auto;padding:0 clamp(16px,3.2vw,44px)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(32px,3.6vw,46px);line-height:1.05;font-weight:780;font-stretch:118%;text-wrap:balance}
+h2{font-size:23px;line-height:1.2;font-weight:740;font-stretch:112%}
+.lead{font-size:17px;color:var(--ink2);margin:12px 0 0;max-width:66ch}
+.lead b{color:var(--ink);font-weight:650}
+.page{padding-top:clamp(24px,3vw,40px)}
+
+/* hero */
+.hero{background:var(--sea);color:var(--hi);border-top:1px solid rgba(255,255,255,.07);overflow:hidden}
+.hin{max-width:1360px;margin:0 auto;padding:clamp(22px,3vw,40px) clamp(16px,3.2vw,44px) clamp(32px,4vw,52px);display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,500px);grid-template-areas:"head dial" "fix dial";grid-template-rows:auto 1fr;gap:0 clamp(28px,5vw,80px);align-items:start}
+.hhead{grid-area:head}.hfix{grid-area:fix}.dialw{grid-area:dial;align-self:center}
+.pname{margin:0 0 12px;font-size:14.5px;color:var(--hi2)}
+.pname b{color:var(--hi);font-weight:650}
+.hero h1{font-size:clamp(40px,5vw,68px);line-height:.98;font-weight:820;font-stretch:120%;letter-spacing:-.035em}
+.hero .lead{color:var(--hi2);font-size:18px;margin-top:16px;max-width:44ch}
+.hero .lead b{color:var(--hi)}
+.fix{margin-top:26px;padding-top:16px;border-top:1px solid var(--hl);max-width:620px}
+.fix:empty{display:none}
+.fixlab{font-size:13.5px;font-weight:650;color:var(--glass);margin:0 0 8px}
+.best{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;align-items:center}
+.best b{font-size:19px;font-weight:650;line-height:1.3;letter-spacing:-.01em}
+.best .m{grid-column:1;font-size:14.5px;color:var(--hi2)}
+.best .b{grid-column:2;grid-row:1/span 2;min-height:44px;padding:0 18px;font-size:15px}
+.alts{margin-top:12px}
+.alt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14.5px;color:var(--hi2);line-height:1.45}
+.alt b{color:var(--hi);font-weight:560}
+.lnk{background:none;border:0;color:var(--glass);font-weight:680;font-size:14.5px;cursor:pointer;padding:8px 2px;white-space:nowrap}
+.lnk:hover{text-decoration:underline}
+.lnk:disabled{color:var(--hi3);cursor:default;text-decoration:none}
+.plan{margin-top:18px}
+.plan:empty{display:none}
+.stats{display:flex;flex-wrap:wrap;gap:14px 0;margin-top:30px}
+.st{padding:0 24px;border-left:1px solid var(--hl)}
+.st:first-child{padding-left:0;border-left:0}
+.st .k{font-size:13px;color:var(--hi2)}
+.st .v{font-size:27px;font-weight:720;font-stretch:112%;letter-spacing:-.02em;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st .s{font-size:12.5px;color:var(--hi3)}
+.dialw{display:flex;flex-direction:column;align-items:center;width:100%}
+.dial{position:relative;width:100%;max-width:500px;aspect-ratio:1/1}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial .sg{cursor:pointer;outline:none}.dial .sg .fr{opacity:0;transition:opacity .15s}.dial .sg:focus-visible .fr{opacity:.9}.dial .sg:hover .vis{filter:brightness(1.35)}
+.knob{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.rise{animation:rise 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:13px;color:var(--hi2);margin-top:2px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{width:14px;height:6px;border-radius:3px;display:inline-block}
+.cap{font-size:12.5px;color:var(--hi3);margin:6px 0 0;text-align:center;max-width:36ch}
+@media(max-width:900px){.hin{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "dial" "fix";grid-template-rows:auto}.dialw{max-width:460px;margin:22px auto 0}}
+@media(max-width:560px){.best{grid-template-columns:minmax(0,1fr)}.best .b{grid-column:1;grid-row:auto;justify-self:start;margin-top:8px}.st{padding:0 16px}.st .v{font-size:23px}}
+
+/* sections under the band */
+.sec{padding:clamp(28px,3.4vw,44px) 0 4px}
+.sech{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 18px;margin-bottom:8px}
+.sech p{margin:0;color:var(--ink2);font-size:14.5px}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2)}
+.lgd span{display:inline-flex;align-items:center;gap:7px}
+.lgd .ln{width:16px;height:2px;border-radius:2px;display:inline-block}
+.lgd .bx{width:16px;height:10px;border-radius:3px;background:var(--accw);display:inline-block}
+.lgd .br{width:4px;height:11px;border-radius:2px;display:inline-block}
+.fc{position:relative;height:clamp(380px,36vw,470px)}
+.fc svg,.lc svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Archivo,system-ui,sans-serif;font-size:13px;fill:var(--ink3)}
+svg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,64px);align-items:start}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+.srow{display:grid;grid-template-columns:3.3em minmax(0,1fr) auto;grid-template-areas:"dt fls bal";gap:4px 16px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.srow:first-child,.mon+.srow{border-top:1px solid var(--line2)}
+.srow .dt{grid-area:dt;line-height:1.1}.srow .fls{grid-area:fls}.srow .bal{grid-area:bal}
+.srow .dt b{display:block;font-size:24px;font-weight:760;font-stretch:112%;letter-spacing:-.02em}
+.srow .dt span{font-size:12.5px;color:var(--ink2)}
+.fl{display:flex;justify-content:space-between;gap:12px;font-size:15px;line-height:1.55}
+.fl .a{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.fl.in .a{color:var(--pos)}
+.fl.in .a::before{content:"+"}
+.fl.out .a::before{content:"\2212"}
+.bal{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;font-weight:680;display:flex;align-items:center;gap:8px;justify-content:flex-end;font-size:15.5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.mon{font-size:13px;font-weight:650;color:var(--ink2);padding:16px 0 4px}
+.empty{color:var(--ink2);padding:14px 0;margin:0;border-top:1px solid var(--line2)}
+.hu{padding:16px 0;border-top:1px solid var(--line)}
+.hu:first-child{border-top:1px solid var(--line2)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:680}
+.tag.short{color:var(--neg)}.tag.tight,.tag.late{color:light-dark(#985f00,#ffcc7a)}.tag.payer{color:light-dark(#1f5fd1,#8db4ff)}.tag.note{color:var(--ink2)}.tag.ok{color:var(--acc)}
+.hu h3{font-size:17.5px;font-weight:680;margin:6px 0 0;line-height:1.3;letter-spacing:-.01em}
+.hu p{margin:6px 0 0;color:var(--ink2);font-size:15px}
+.hu p b{color:var(--ink);font-weight:620}
+.fixes{display:grid;gap:6px;margin-top:12px}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.fx b{font-weight:620;display:block;line-height:1.35}
+.fx .m{font-size:13.5px;color:var(--ink2);display:block;margin-top:2px}
+.fx .lnk{color:var(--acc)}
+
+/* payers */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.ptable{margin-top:22px;padding:4px 20px 10px}
+.prow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.4fr) minmax(0,2.4fr) 5em 4.5em;gap:8px 18px;padding:15px 0;border-top:1px solid var(--line);align-items:center}
+.prow.h{font-size:13px;color:var(--ink2);padding:10px 0;border-top:0;font-weight:560}
+.prow .nm{font-weight:650;line-height:1.3}.prow .nm small{display:block;font-weight:400;color:var(--ink2);font-size:13.5px}
+.prow .pays{line-height:1.35}.prow .pays small{display:block;color:var(--ink2);font-size:13.5px}
+.prow .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:44px}
+.track .rail{position:absolute;left:0;right:0;top:30px;height:2px;background:var(--line);border-radius:2px}
+.track .rng{position:absolute;top:26px;height:10px;border-radius:5px;background:var(--accw)}
+.track .avg{position:absolute;top:24px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--paper)}
+.track .nt{position:absolute;top:21px;width:2px;height:20px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+.track .tv{position:absolute;top:0;font-size:13px;font-weight:650;white-space:nowrap;transform:translateX(-50%)}
+.scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink3)}
+.pkey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin:18px 0 0}
+.pkey span{display:inline-flex;align-items:center;gap:7px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:0 28px;margin-top:18px;align-items:start}
+.notes .hu:first-child{border-top:1px solid var(--line2)}
+@media(max-width:760px){.prow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prow.h{display:none}.prow .trk{grid-column:1/-1}.prow .num{text-align:left}.prow .num::before{content:attr(data-l) " ";color:var(--ink2);font-size:13.5px}}
+
+/* your numbers */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24em),1fr));gap:16px;align-items:start;margin-top:22px}
+.panel{padding:20px}
+.panel+.panel{margin-top:16px}
+.panel h3{font-size:18px;font-weight:700;font-stretch:108%}
+.panel>p{margin:4px 0 14px;color:var(--ink2);font-size:14.5px}
+.fld{display:grid;gap:5px;margin-bottom:12px}
+.fld label,.mini{font-size:13px;font-weight:600;color:var(--ink2)}
+.mini{display:block;margin-bottom:5px}
+.fld .hint{font-size:12.5px;color:var(--ink3)}
+.inp{font-size:16px;min-height:42px;padding:8px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);width:100%}
+.inp:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+.inp:disabled{background:var(--sunk);color:var(--ink2)}
+textarea.inp{min-height:92px;font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.bill{display:grid;grid-template-columns:minmax(0,1fr) 8.5em 42px;grid-template-areas:"name amt x" "when when when";gap:8px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.bill.one{grid-template-areas:"name amt x" "due mv mv"}
+.bill .f-name{grid-area:name}.bill .f-amt{grid-area:amt}.bill .f-when{grid-area:when}.bill .f-due{grid-area:due}.bill .chk{grid-area:mv}.bill .x{grid-area:x}
+.ro{display:block;min-height:42px;padding:10px 11px;border-radius:9px;background:var(--sunk);font-size:14px;color:var(--ink2);line-height:1.5}
+.sch{display:flex;gap:8px}.sch>select{flex:2 1 0}.sch>input{flex:1 1 0}
+.chk{display:flex;align-items:center;gap:8px;min-height:42px;font-size:14px;white-space:nowrap}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.x{min-height:42px;min-width:42px;border-radius:9px;border:1px solid var(--line2);background:var(--paper);cursor:pointer;font-size:18px;line-height:1;color:var(--ink2)}
+.x:hover{background:var(--sunk);color:var(--ink)}
+.msg{padding:10px 12px;border-radius:9px;margin:12px 0 0;font-size:14.5px}
+.msg.err{background:color-mix(in srgb,var(--short) 12%,var(--paper))}
+.msg.ok{background:var(--accw)}
+.lst{margin:4px 0 0;padding-left:18px;color:var(--ink2);font-size:14.5px}.lst li{margin:3px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:420px){.bill{grid-template-columns:minmax(0,1fr) 7em 42px}}
+
+/* how it learns */
+.lc{position:relative;height:clamp(250px,28vw,330px);margin-top:8px}
+.stats3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:22px 32px;margin:30px 0 6px}
+.stat{border-top:1px solid var(--line2);padding-top:14px}
+.stat .big{font-size:46px;font-weight:800;font-stretch:118%;letter-spacing:-.03em;line-height:1}
+.stat h3{font-size:16.5px;font-weight:680;margin:10px 0 4px}
+.stat p{margin:0;color:var(--ink2);font-size:14.5px}
+.logwrap{overflow-x:auto}
+.log{width:100%;border-collapse:collapse;font-size:15px}
+.log th{text-align:left;font-weight:560;color:var(--ink2);font-size:13px;padding:10px 12px 8px 0;border-bottom:1px solid var(--line2)}
+.log td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.log td.n{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink2)}
+@media(max-width:600px){.log thead{display:none}.log tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.log td{border:0;padding:2px 0}}
+
+#tip{position:fixed;z-index:30;pointer-events:none;background:light-dark(#0c2236,#eef6f5);color:light-dark(#eef6f5,#0c2236);padding:9px 11px;border-radius:10px;font-size:13.5px;line-height:1.4;max-width:270px;opacity:0;transition:opacity .12s;box-shadow:0 10px 30px rgba(6,20,31,.25)}
+#tip.on{opacity:1}
+#tip b{font-size:17px;font-weight:720}
+#tip .r{display:flex;justify-content:space-between;gap:14px}
+#tip .r span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+#tip .d{opacity:.72;font-size:12.5px}
+.foot{color:var(--ink3);font-size:13px;margin:0;padding:36px 0 40px}
+</style>
+
+<main>
+<section class="view" id="v-clock">
+  <div class="hero">
+    <div class="hin">
+      <div class="hhead">
+        <p class="pname"><b id="pharm">Tidesway Pharmacy</b><span id="modeline">, a sample with 9 weeks of history</span></p>
+        <h1 id="finding">Cash runs short</h1>
+        <p class="lead" id="lead"></p>
+      </div>
+      <div class="hfix">
+        <div class="fix" id="rxmain"></div>
+        <div class="plan" id="fixlist"></div>
+        <div class="stats" id="figs"></div>
+      </div>
+      <div class="dialw">
+        <div class="dial"><svg id="wheel" role="group" aria-label="Next 30 days, one mark per day"></svg></div>
+        <div class="key" aria-hidden="true"><span><i style="background:#2e5a6c"></i>Clear</span><span><i style="background:var(--tight)"></i>Under your cushion</span><span><i style="background:var(--short)"></i>Below $0</span></div>
+        <p class="cap">One mark per day, clockwise from today. The shape inside is your likely balance; the dashed ring is $0.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sec">
+      <div class="sech"><h2>Cash in the bank, next 45 days</h2><div class="lgd"><span><i class="ln" style="background:var(--ink3)"></i>Actual</span><span><i class="ln" style="background:var(--acc)"></i>Likely</span><span><i class="bx"></i>8 in 10 range</span><span><i class="ln" style="background:var(--tight)"></i>Your cushion</span><span><i class="br" style="background:var(--acc)"></i>Money in</span><span><i class="br" style="background:var(--short)"></i>Money out</span></div></div>
+      <div class="fc"><svg id="fc" role="img" aria-label="Cash balance chart with money in and out underneath"></svg></div>
+    </div>
+    <div class="two sec">
+      <div><div class="sech"><h2>Next 14 days</h2><p>Likely balance at the end of each day</p></div><div id="sched"></div></div>
+      <div><div class="sech"><h2>Heads-ups</h2><p id="husub">Everything else the clock noticed</p></div><div id="rxmore"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view wrap page" id="v-payers" hidden>
+  <h1 id="ptitle">How your payers really pay</h1>
+  <p class="lead" id="plead"></p>
+  <div class="pkey"><span><i class="dot" style="background:var(--acc);width:10px;height:10px"></i>Your average, claim to cash</span><span><i style="width:22px;height:8px;border-radius:4px;background:var(--accw);display:inline-block"></i>Your range</span><span><i style="width:2px;height:14px;background:var(--ink);display:inline-block"></i>Other pharmacies</span></div>
+  <div class="card ptable">
+    <div class="prow h"><div>Payer</div><div>Pays</div><div>Days from claim to cash</div><div class="num">On time</div><div class="num">Fees</div></div>
+    <div id="prows"></div>
+    <div class="prow" style="border-top:0;padding-top:0"><div></div><div></div><div class="scale" id="pscale"></div><div></div><div></div></div>
+  </div>
+  <div class="notes" id="pnotes"></div>
+</section>
+
+<section class="view wrap page" id="v-numbers" hidden>
+  <h1>Your numbers</h1>
+  <p class="lead" id="nlead">Edit anything here and the clock redraws at once. Everything stays in this browser.</p>
+  <div class="cols">
+    <div>
+      <div class="card panel">
+        <h3>Cash and cushion</h3>
+        <p>The cushion is the balance you never want to drop under. Days below it turn amber.</p>
+        <div class="fld"><label for="n-cash">Cash in the bank today</label><input class="inp" id="n-cash" inputmode="decimal"><span class="hint" id="n-cash-h">From your bank history in the sample.</span></div>
+        <div class="row2">
+          <div class="fld"><label for="n-cush">Safety cushion</label><input class="inp" id="n-cush" inputmode="decimal"></div>
+          <div class="fld"><label for="n-loc">Credit line limit</label><input class="inp" id="n-loc" inputmode="decimal"></div>
+        </div>
+        <div class="fld" style="margin:0"><label for="n-apr">Credit line interest rate, % a year</label><input class="inp" id="n-apr" inputmode="decimal"></div>
+      </div>
+      <div class="card panel">
+        <h3>Bills that repeat</h3>
+        <p>The wholesaler statement is worked out from your purchases in the sample.</p>
+        <div id="rec"></div>
+        <button class="b" type="button" id="addrec" style="margin-top:10px">Add a repeating bill</button>
+      </div>
+      <div class="card panel">
+        <h3>One-time bills</h3>
+        <p>Tick "Can move" for anything you could pay later. The clock only suggests moving those.</p>
+        <div id="one"></div>
+        <button class="b" type="button" id="addone" style="margin-top:10px">Add a one-time bill</button>
+      </div>
+    </div>
+    <div>
+      <div class="card panel">
+        <h3>Use your own pharmacy's numbers</h3>
+        <p>Two files with daily totals only. Columns: date, payer, amount. Deposits can add period_end from the remittance if you have it.</p>
+        <div class="fld"><label for="f-claims">Claims by day and payer, from your pharmacy system's third-party report</label><input class="inp" type="file" id="f-claims" accept=".csv,text/csv,text/plain"><textarea class="inp" id="t-claims" placeholder="date,payer,amount" aria-label="Claims file contents"></textarea></div>
+        <div class="fld"><label for="f-deps">Deposits by day and payer, from your bank</label><input class="inp" type="file" id="f-deps" accept=".csv,text/csv,text/plain"><textarea class="inp" id="t-deps" placeholder="date,payer,amount" aria-label="Deposits file contents"></textarea></div>
+        <div class="fld"><label for="o-cash">Cash in the bank today</label><input class="inp" id="o-cash" inputmode="decimal" placeholder="45000"></div>
+        <div class="btns"><button class="b pri" type="button" id="useown">Use my numbers</button><button class="b" type="button" id="fillsample">Fill in the sample files</button><button class="b" type="button" id="backsample" hidden>Back to the sample pharmacy</button></div>
+        <div id="ownmsg"></div>
+      </div>
+      <div class="card panel">
+        <h3>Totals only, never patients</h3>
+        <p>Cash Clock reads money, not prescriptions.</p>
+        <div class="row2" style="gap:18px">
+          <div><b style="font-weight:650;font-size:14.5px">It reads</b><ul class="lst"><li>Claim totals per payer per day</li><li>Deposits per payer</li><li>The bills you list here</li></ul></div>
+          <div><b style="font-weight:650;font-size:14.5px">It never takes</b><ul class="lst"><li>Patient names or birth dates</li><li>Drug names, DINs or NDCs</li><li>Prescription numbers</li></ul></div>
+        </div>
+        <p style="margin:14px 0 0">A file with a patient, drug or prescription column is refused before a single row is read.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view wrap page" id="v-learning" hidden>
+  <h1 id="ltitle">How close the clock gets</h1>
+  <p class="lead" id="llead"></p>
+  <div class="stats3" id="three"></div>
+  <div class="sec">
+    <div class="sech"><h2>Miss on the next two weeks of income</h2><div class="lgd"><span><i class="ln" style="background:var(--acc)"></i>Cash Clock</span><span><i class="ln" style="background:var(--ink3)"></i>Copycat with no history</span></div></div>
+    <div class="lc"><svg id="lc" role="img" aria-label="Forecast miss over time"></svg></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><h2>What happened</h2><p>Each event the demo has played, next to what the clock expected that morning</p></div>
+    <div class="logwrap"><table class="log"><thead><tr><th>Day</th><th>What happened</th><th>Clock said</th></tr></thead><tbody id="logbody"></tbody></table></div>
+  </div>
+</section>
+</main>
+
+<div class="wrap"><p class="foot">Sample pharmacy, payers and figures are made up for the demo. Concept prototype for Finlo AI, Summit 26 case.</p></div>
+<div id="tip" role="tooltip"></div>
+
+<script>/* Cash Clock engine. Pure functions over a context (ctx) and a plan.
+   Days are integers (days since 1970-01-01) that stand for local calendar dates. */
+(function (root) {
+'use strict';
+const DAY = 864e5;
+const WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WDL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/* ---------- dates ---------- */
+const wd = d => (((d + 4) % 7) + 7) % 7;
+const dayOf = (y, m, dd) => Math.round(Date.UTC(y, m - 1, dd) / DAY);
+function parts(d) { const t = new Date(d * DAY); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, dd: t.getUTCDate() }; }
+function todayDay() { const n = new Date(); return dayOf(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+function isHoliday(d) { const p = parts(d); return (p.m === 12 && p.dd === 25) || (p.m === 1 && p.dd === 1); }
+function isBiz(d) { const w = wd(d); return w > 0 && w < 6 && !isHoliday(d); }
+function nextBiz(d) { while (!isBiz(d)) d++; return d; }
+function prevBiz(d) { while (!isBiz(d)) d--; return d; }
+function addBiz(d, n) { d = nextBiz(d); while (n > 0) { d++; if (isBiz(d)) n--; } return d; }
+function bizGap(a, b) { let n = 0, d = nextBiz(a); while (d < b) { d++; if (isBiz(d)) n++; } return n; }
+function fmt(d, f) {
+  const p = parts(d), md = MON[p.m - 1] + ' ' + p.dd;
+  if (f === 'md') return md;
+  if (f === 'wd') return WDS[wd(d)];
+  if (f === 'long') return WDL[wd(d)] + ', ' + MON[p.m - 1] + ' ' + p.dd;
+  return WDS[wd(d)] + ', ' + md;
+}
+function ord(n) { const t = n % 100; if (t >= 11 && t <= 13) return n + 'th'; return n + (['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
+function money(v, o) {
+  const s = v < 0 ? '−' : '', a = Math.abs(v);
+  if (o === 'k') {
+    if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(1) + 'M';
+    if (a >= 1e4) return s + '$' + Math.round(a / 1e3) + 'k';
+    if (a >= 1e3) return s + '$' + (a / 1e3).toFixed(1) + 'k';
+    return s + '$' + Math.round(a);
+  }
+  return s + '$' + Math.round(a).toLocaleString('en-US');
+}
+
+/* ---------- random ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0; let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const gauss = r => { const u = r() || 1e-9; return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * r()); };
+function pick(r, p) { let s = 0; for (const v of p) s += v; let x = r() * s, c = 0; for (let i = 0; i < p.length; i++) { c += p[i]; if (x < c) return i; } return p.length - 1; }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function modeOf(pairs) { let b = null; for (const [v, w] of pairs) if (!b || w > b[1] + 1e-9) b = [v, w]; return b ? b[0] : null; }
+function sampleHist(h, r) { let x = r(), c = 0; for (const [v, q] of h) { c += q; if (x < c) return v; } return h[h.length - 1][0]; }
+function lb(a, day) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].A < day) lo = m + 1; else hi = m; } return lo; }
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- payment calendars ---------- */
+function sched(cad, from, to) {
+  const o = []; if (from > to) return o;
+  if (cad.type === 'daily') { for (let d = from; d <= to; d++) if (isBiz(d)) o.push(d); }
+  else if (cad.type === 'weekly') { for (let d = from + (((cad.wd - wd(from)) % 7) + 7) % 7; d <= to; d += 7) o.push(d); }
+  else if (cad.type === 'biweekly') { const a = cad.anchor; for (let d = a + Math.ceil((from - a) / 14) * 14; d <= to; d += 14) o.push(d); }
+  else {
+    const doms = cad.type === 'monthly' ? [cad.dom] : cad.doms;
+    let { y, m } = parts(from);
+    for (let i = 0; i < 60; i++) {
+      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      for (const dm of doms) { const d = dayOf(y, m, Math.min(dm, last)); if (d >= from && d <= to) o.push(d); }
+      if (dayOf(y, m, 1) > to) break;
+      m++; if (m > 12) { m = 1; y++; }
+    }
+    o.sort((a, b) => a - b);
+  }
+  return o;
+}
+function schedAfter(cad, day) {
+  if (cad.type === 'daily') return nextBiz(day + 1);
+  if (cad.type === 'weekly') { const d = day + 1; return d + (((cad.wd - wd(d)) % 7) + 7) % 7; }
+  if (cad.type === 'biweekly') { const a = cad.anchor; return a + (Math.floor((day - a) / 14) + 1) * 14; }
+  const s = sched(cad, day + 1, day + 70); return s.length ? s[0] : null;
+}
+function schedAtOrBefore(cad, day) {
+  if (cad.type === 'daily') return prevBiz(day);
+  if (cad.type === 'weekly') return day - (((wd(day) - cad.wd) % 7) + 7) % 7;
+  if (cad.type === 'biweekly') { const a = cad.anchor; return a + Math.floor((day - a) / 14) * 14; }
+  const s = sched(cad, day - 70, day); return s.length ? s[s.length - 1] : null;
+}
+function cadText(c) {
+  if (c.type === 'daily') return 'Every business day';
+  if (c.type === 'weekly') return 'Every ' + WDL[c.wd];
+  if (c.type === 'biweekly') return 'Every other ' + WDL[c.wd];
+  if (c.type === 'monthly') return 'Monthly on the ' + ord(c.dom);
+  return 'On the ' + ord(c.doms[0]) + ' and ' + ord(c.doms[1]);
+}
+const periodOf = c => ({ daily: 1, weekly: 7, biweekly: 14, monthly: 30.4, semimonthly: 15.2 })[c.type] || 7;
+
+/* ---------- sample pharmacy ---------- */
+const SPEC = [
+  { id: 'cedar', name: 'Cedar Benefits', kind: 'Benefits manager', share: .36, cad: { type: 'weekly', wd: 5 }, L: 10, fee: .011, late: [.86, .1, .03, .01], stagger: true },
+  { id: 'harbor', name: 'Harbor Rx Plans', kind: 'Benefits manager', share: .22, cad: { type: 'biweekly', wd: 3 }, L: 7, localL: 9, fee: .007, late: [.8, .15, .04, .01] },
+  { id: 'prov', name: 'Provincial Drug Plan', kind: 'Government plan', share: .27, cad: { type: 'weekly', wd: 1 }, L: 7, fee: 0, late: [.95, .04, .01, 0] },
+  { id: 'summit', name: 'Summit Health', kind: 'Insurer', share: .15, cad: { type: 'monthly', dom: 15 }, L: 15, fee: .004, late: [.72, .2, .06, .02] },
+  { id: 'card', name: 'Card and cash sales', kind: 'Front store and copays', card: true, cad: { type: 'daily' }, L: 1, fee: .021, late: [.97, .03, 0, 0] }
+];
+
+function makeSample(T0) {
+  const r = rng(20261205);
+  const W = T0 - 63, END = T0 + 80;
+  let drift = T0 + 7; while (wd(drift) !== 1) drift++;
+  const payers = SPEC.map(s => ({ id: s.id, name: s.name, kind: s.kind, card: !!s.card, cad: Object.assign({}, s.cad), L0: s.L, fee0: s.fee }));
+  const hb = payers.find(p => p.id === 'harbor'); let a = W + 1; while (wd(a) !== 3) a++; hb.cad.anchor = a;
+  const n = END - W + 1, claims = {}, purch = new Float64Array(n);
+  payers.forEach(p => { claims[p.id] = new Float64Array(n); });
+  for (let i = 0; i < n; i++) {
+    const d = W + i, w = wd(d);
+    if (w === 0 || isHoliday(d)) continue;
+    const sat = w === 6, rx = (sat ? 5200 : 10800) * clamp(1 + .11 * gauss(r), .72, 1.3);
+    let rxSum = 0;
+    for (const s of SPEC) { if (s.card) continue; const v = Math.round(rx * s.share * clamp(1 + .08 * gauss(r), .8, 1.2)); claims[s.id][i] = v; rxSum += v; }
+    const front = (sat ? 1500 : 1320) * clamp(1 + .14 * gauss(r), .65, 1.35);
+    claims.card[i] = Math.round(front + rxSum * .07);
+    purch[i] = Math.round(rxSum * .785 + front * .6);
+  }
+  const deps = [];
+  for (const s of SPEC) {
+    const arr = claims[s.id], cad = payers.find(p => p.id === s.id).cad; let cut = W - 1;
+    for (const S of sched(cad, W, END)) {
+      let L = s.localL || s.L; if (s.id === 'cedar' && S >= drift) L = 13;
+      const k = S - L; if (k <= cut) continue;
+      let sum = 0; for (let d = cut + 1; d <= k; d++) sum += arr[d - W] || 0;
+      cut = k; if (sum <= 0) continue;
+      const fee = s.fee + (s.card ? 0 : .0012 * gauss(r));
+      const A = addBiz(nextBiz(S), pick(r, s.late));
+      deps.push({ day: A, payer: s.id, amount: Math.round(sum * (1 - fee)) });
+    }
+  }
+  deps.sort((x, y) => x.day - y.day || (x.payer < y.payer ? -1 : 1));
+  const net = {};
+  for (const s of SPEC) {
+    if (s.card) continue; const o = [];
+    for (let i = 0; i < 180; i++) {
+      const cad = s.stagger ? { type: 'weekly', wd: 1 + (i % 5) } : payers.find(p => p.id === s.id).cad;
+      for (const S of sched(cad, W - 70, END)) {
+        let L = s.L; if (s.id === 'cedar' && S >= drift) L = 13;
+        const u = r(); L += u < .9 ? 0 : u < .96 ? 1 : u < .99 ? 2 : -1;
+        const delta = pick(r, s.late);
+        o.push({ A: addBiz(nextBiz(S), delta), L, delta, fee: s.fee + .0012 * gauss(r), ph: i });
+      }
+    }
+    o.sort((x, y) => x.A - y.A); net[s.id] = o;
+  }
+  return { mode: 'sample', name: 'Tidesway Pharmacy', T0, W, END, dataEnd: END, drift, payers, claims, purch, deps, net, pharmacies: 180 };
+}
+
+function samplePlan(ctx) {
+  let pa = ctx.W; while (wd(pa) !== 5) pa++;
+  return {
+    cushion: 10000,
+    credit: { limit: 25000, apr: .099 },
+    recurring: [
+      { id: 'whl', name: 'Wholesaler statement', kind: 'wholesaler', rule: { type: 'semimonthly', doms: [10, 25] }, derive: 'purchases', amount: 112000 },
+      { id: 'pay', name: 'Payroll', kind: 'payroll', rule: { type: 'biweekly', wd: 5, anchor: pa }, amount: 26800 },
+      { id: 'rent', name: 'Rent', kind: 'rent', rule: { type: 'monthly', dom: 1 }, amount: 7400 },
+      { id: 'soft', name: 'Software and utilities', kind: 'other', rule: { type: 'monthly', dom: 5 }, amount: 2250 },
+      { id: 'loan', name: 'Store loan', kind: 'other', rule: { type: 'monthly', dom: 20 }, amount: 3100 }
+    ],
+    oneoffs: [],
+    ext: {},
+    fixes: []
+  };
+}
+
+/* ---------- reconciliation: which claims did each payout cover? ---------- */
+function priorAt(ctx, p, day) {
+  if (p.card) return { L: 1, fee: p.fee0 == null ? .02 : p.fee0 };
+  const ns = netStats(ctx, p.id, day);
+  if (ns) return { L: ns.Lmode, fee: ns.fee };
+  return { L: p.L0 || 10, fee: p.fee0 == null ? .01 : p.fee0 };
+}
+function reconcileAll(ctx) {
+  const R = {}, W = ctx.W;
+  for (const p of ctx.payers) {
+    const arr = ctx.claims[p.id]; let cut = W - 1; const out = [];
+    for (const dp of ctx.deps) {
+      if (dp.payer !== p.id) continue;
+      const A = dp.day, X = dp.amount;
+      const S = schedAtOrBefore(p.cad, A); const pr = priorAt(ctx, p, A);
+      let k = cut, cum = 0, ok = false;
+      if (dp.periodEnd != null) {
+        k = dp.periodEnd; for (let d = cut + 1; d <= k; d++) cum += arr[d - W] || 0; ok = cum > 0;
+      } else {
+        let c = 0, best = null;
+        for (let d = cut + 1; d <= A - 1; d++) {
+          c += arr[d - W] || 0;
+          const err = Math.abs(c * (1 - pr.fee) - X) / Math.max(X, 1);
+          const sc = err + .003 * Math.abs((S - d) - pr.L);
+          if (!best || sc < best.sc) best = { d, c, err, sc };
+        }
+        if (best) { k = best.d; cum = best.c; ok = best.err < .06; }
+      }
+      const delta = isBiz(A) && S != null ? Math.min(5, bizGap(S, A)) : 0;
+      out.push({ A, X, S, k, L: S - k, delta, fee: cum > 0 ? 1 - X / cum : 0, ok, cum });
+      cut = Math.max(cut, k);
+    }
+    R[p.id] = out;
+  }
+  return R;
+}
+
+/* ---------- what 180 pharmacies say about a payer ---------- */
+function netStats(ctx, pid, now) {
+  const o = ctx.net && ctx.net[pid]; if (!o) return null;
+  const C = ctx._ns || (ctx._ns = new Map()), key = pid + ':' + now;
+  if (C.has(key)) return C.get(key);
+  const lo = lb(o, now - 56), hi = lb(o, now), n = hi - lo;
+  if (n < 30) { C.set(key, null); return null; }
+  let tot = 0; for (let i = lo; i < hi; i++) tot += o[i].L;
+  let pre = 0, best = null;
+  for (let i = lo; i < hi - 1; i++) {
+    pre += o[i].L;
+    if (o[i + 1].A === o[i].A) continue;
+    const nb = i - lo + 1, na = hi - i - 1;
+    if (nb < 60 || na < 20) continue;
+    const diff = (tot - pre) / na - pre / nb;
+    if (!best || Math.abs(diff) > Math.abs(best.diff)) best = { i: i + 1, diff };
+  }
+  let from = lo, change = null;
+  if (best && Math.abs(best.diff) >= 1.5) {
+    from = best.i;
+    const phs = new Set(), pre = new Map(), post = new Map();
+    for (let i = lo; i < hi; i++) { const x = o[i], h = i < best.i ? pre : post; h.set(x.L, (h.get(x.L) || 0) + 1); if (i >= best.i) phs.add(x.ph); }
+    const m0 = modeOf([...pre]), m1 = modeOf([...post]), sg = Math.sign(m1 - m0), th = Math.max(2, Math.abs(m1 - m0));
+    let at = o[best.i].A;
+    for (let i = lo; i < hi; i++) { const x = o[i]; if (sg && x.A >= o[best.i].A - 7 && (x.L - m0) * sg >= th) { at = x.A; break; } }
+    change = { at, shift: m1 - m0, count: phs.size };
+  }
+  const Lc = new Map(), dc = [0, 0, 0, 0]; let fee = 0, m = 0;
+  const phAll = new Set();
+  for (let i = from; i < hi; i++) { const x = o[i]; Lc.set(x.L, (Lc.get(x.L) || 0) + 1); dc[Math.min(3, x.delta)]++; fee += x.fee; m++; }
+  for (let i = lo; i < hi; i++) phAll.add(o[i].ph);
+  const Lhist = [...Lc].map(([v, c]) => [v, c / m]).sort((a, b) => a[0] - b[0]);
+  const res = { n, m, Lhist, Lmode: modeOf(Lhist), dHist: dc.map(c => c / m), fee: fee / m, change, pharmacies: phAll.size };
+  C.set(key, res); return res;
+}
+
+/* ---------- learning one payer's rhythm ---------- */
+function wMode(obs, now) { const h = new Map(); obs.forEach(o => h.set(o.L, (h.get(o.L) || 0) + Math.pow(.5, (now - o.A) / 42))); return modeOf([...h]); }
+function learn(ctx, pid, now) {
+  const p = ctx.payers.find(x => x.id === pid);
+  const ns = p.card ? null : netStats(ctx, pid, now);
+  const all = ctx.recon[pid] || []; let j = 0; while (j < all.length && all[j].A < now) j++;
+  const obs = all.slice(0, j), ok0 = obs.filter(o => o.ok);
+  const prior = ns ? { Lhist: ns.Lhist, dHist: ns.dHist, fee: ns.fee }
+    : { Lhist: [[p.card ? 1 : (p.L0 || 10), 1]], dHist: [.85, .1, .04, .01], fee: p.fee0 == null ? .01 : p.fee0 };
+  let ok = ok0, regime = null;
+  if (ns && ns.change && now - ns.change.at <= 56) { ok = ok0.filter(o => o.A >= ns.change.at); regime = Object.assign({ type: 'network' }, ns.change); }
+  if (ok.length >= 4) {
+    const a = ok.slice(-2), b = ok.slice(0, -2), mb = wMode(b, now), dv = a.map(o => o.L - mb);
+    if (dv.every(v => v >= 2) || dv.every(v => v <= -2)) { ok = a; if (!regime) regime = { type: 'local', shift: Math.round((dv[0] + dv[1]) / 2), at: a[0].A }; }
+  }
+  const h = new Map(), lh = new Map();
+  prior.Lhist.forEach(([v, q]) => h.set(v, (h.get(v) || 0) + 1.5 * q));
+  ok.forEach(o => { const w = Math.pow(.5, (now - o.A) / 42); h.set(o.L, (h.get(o.L) || 0) + w); lh.set(o.L, (lh.get(o.L) || 0) + w); });
+  let tot = 0; h.forEach(v => { tot += v; });
+  const Lhist = [...h].map(([v, c]) => [v, c / tot]).sort((x, y) => x[0] - y[0]);
+  const Lmode = modeOf(Lhist);
+  const dh = prior.dHist.map(q => q * 6);
+  ok0.forEach(o => { dh[Math.min(3, o.delta)] += Math.pow(.5, (now - o.A) / 42); });
+  let ds = 0; dh.forEach(v => { ds += v; });
+  let fs = prior.fee * 3, fn = 3;
+  ok.forEach(o => { if (o.fee > -.05 && o.fee < .12) { fs += o.fee; fn++; } });
+  const last = obs[obs.length - 1];
+  const onTime = ok0.length ? ok0.filter(o => o.delta === 0).length / ok0.length : null;
+  return {
+    pid, name: p.name, kind: p.kind, card: p.card, cad: p.cad, Lhist, Lmode, dHist: dh.map(v => v / ds), fee: fs / fn,
+    lastCut: last ? last.k : ctx.W - 1, lastS: last ? last.S : null, lastA: last ? last.A : null,
+    nLocal: ok0.length, net: ns, netMode: ns ? ns.Lmode : null, localMode: lh.size ? modeOf([...lh]) : null, regime, onTime
+  };
+}
+function learnAll(ctx, now) { const o = {}; ctx.payers.forEach(p => { o[p.id] = learn(ctx, p.id, now); }); return o; }
+function cashDays(prm) {
+  const per = periodOf(prm.cad), late = prm.dHist[1] + 2 * prm.dHist[2] + 3 * prm.dHist[3];
+  if (prm.card) return { avg: 1.6, lo: 1, hi: 3 };
+  return { avg: prm.Lmode + (per - 1) / 2 + late * 1.4, lo: prm.Lmode, hi: prm.Lmode + per - 1 + 3 };
+}
+
+/* ---------- forecasting ---------- */
+function models(ctx, now) {
+  const kn = Math.min(now, ctx.dataEnd + 1), lo = Math.max(ctx.W, kn - 28), cf = {};
+  let tc = 0;
+  for (const p of ctx.payers) {
+    const a = ctx.claims[p.id], s = [0, 0, 0, 0, 0, 0, 0], c = [0, 0, 0, 0, 0, 0, 0];
+    for (let d = lo; d < kn; d++) { if (isHoliday(d)) continue; const w = wd(d), v = a[d - ctx.W] || 0; s[w] += v; c[w]++; tc += v; }
+    const mean = s.map((v, i) => c[i] ? v / c[i] : 0);
+    cf[p.id] = d => d < kn ? (d >= ctx.W ? (a[d - ctx.W] || 0) : 0) : (isHoliday(d) ? 0 : mean[wd(d)]);
+  }
+  let ratio = .74;
+  if (ctx.purch) { let tp = 0; for (let d = lo; d < kn; d++) tp += ctx.purch[d - ctx.W] || 0; if (tc > 0) ratio = tp / tc; }
+  const pf = d => (d < kn && ctx.purch) ? (ctx.purch[d - ctx.W] || 0) : ratio * ctx.payers.reduce((s, p) => s + cf[p.id](d), 0);
+  return { cf, pf, ratio };
+}
+function predictPayouts(ctx, prm, now, end, cfn, r) {
+  const out = [], cad = prm.cad, L = r ? sampleHist(prm.Lhist, r) : prm.Lmode;
+  let cut = prm.lastCut, S = prm.lastS != null ? schedAfter(cad, prm.lastS) : (sched(cad, ctx.W, ctx.W + 70)[0]), g = 0;
+  while (S != null && S <= end && g++ < 500) {
+    const k = S - L;
+    if (k > cut) {
+      let sum = 0; for (let d = cut + 1; d <= k; d++) sum += cfn(d);
+      cut = k;
+      if (sum > 0) {
+        const base = nextBiz(S); let A = addBiz(base, r ? pick(r, prm.dHist) : 0), overdue = false;
+        if (A < now) { overdue = base < now; A = r ? addBiz(now, pick(r, [.55, .3, .15])) : nextBiz(now); }
+        if (A <= end) out.push({ S, A, k, amount: sum * (1 - prm.fee), overdue, from: k - Math.round(periodOf(cad)) + 1 });
+      }
+    }
+    S = schedAfter(cad, S);
+  }
+  return out;
+}
+function billsIn(ctx, plan, from, to, pf) {
+  const out = [];
+  for (const b of plan.recurring) {
+    for (const S of sched(b.rule, from - 25, to)) {
+      const key = b.id + ':' + S;
+      let due = nextBiz(S); if (plan.ext && plan.ext[key] != null) due = plan.ext[key];
+      if (due < from || due > to) continue;
+      let amt = b.amount;
+      if (b.derive === 'purchases' && ctx.purch) {
+        const p = parts(S); let p0, p1;
+        if (p.dd >= 20) { p0 = dayOf(p.y, p.m, 1); p1 = dayOf(p.y, p.m, 15); }
+        else { p1 = dayOf(p.y, p.m, 1) - 1; const q = parts(p1); p0 = dayOf(q.y, q.m, 16); }
+        amt = 0; for (let d = p0; d <= p1; d++) amt += pf(d);
+        amt = Math.round(amt);
+      }
+      out.push({ day: due, label: b.name, amount: amt, kind: b.kind, key, nominal: S, sign: -1, moved: due !== nextBiz(S) });
+    }
+  }
+  for (const o of plan.oneoffs) if (o.day >= from && o.day <= to) out.push({ day: o.day, label: o.name, amount: o.amount, kind: o.kind || 'oneoff', key: 'o:' + o.id, id: o.id, movable: !!o.movable, sign: o.sign > 0 ? 1 : -1 });
+  return out.sort((a, b) => a.day - b.day || b.amount - a.amount);
+}
+function cashAt(ctx, day) { let b = ctx.ledger.open; for (const f of ctx.ledger.flows) if (f.day < day) b += f.amount; return b; }
+
+function forecast(ctx, plan, now, o) {
+  o = o || {};
+  const H = o.h || 45, runs = o.runs == null ? 240 : o.runs, end = now + H - 1;
+  const M = o.M || models(ctx, now), prm = o.prm || learnAll(ctx, now);
+  const bills = billsIn(ctx, plan, now, end, M.pf), start = o.start == null ? cashAt(ctx, now) : o.start;
+  const pin = new Float64Array(H), pout = new Float64Array(H), din = new Float64Array(H);
+  bills.forEach(b => { const i = b.day - now; if (i >= 0 && i < H) (b.sign > 0 ? pin : pout)[i] += b.amount; });
+  const det = [];
+  for (const p of ctx.payers) for (const x of predictPayouts(ctx, prm[p.id], now, end, M.cf[p.id], null)) { x.payer = p.id; x.name = p.name; det.push(x); din[x.A - now] += x.amount; }
+  det.sort((a, b) => a.A - b.A || b.amount - a.amount);
+  const days = []; let b = start;
+  for (let i = 0; i < H; i++) { b += din[i] + pin[i] - pout[i]; days.push({ d: now + i, det: b, inflow: din[i], planIn: pin[i], out: pout[i], p10: b, p50: b, p90: b, pNeg: b < 0 ? 1 : 0 }); }
+  if (runs > 0) {
+    const r = rng(o.seed || 7), B = []; for (let i = 0; i < H; i++) B.push(new Float64Array(runs));
+    for (let k = 0; k < runs; k++) {
+      const inK = new Float64Array(H);
+      for (const p of ctx.payers) {
+        const base = M.cf[p.id], cache = new Map();
+        const cfk = d => { if (d < now) return base(d); let m = cache.get(d); if (m === undefined) { m = clamp(1 + .1 * gauss(r), .7, 1.3); cache.set(d, m); } return base(d) * m; };
+        for (const x of predictPayouts(ctx, prm[p.id], now, end, cfk, r)) inK[x.A - now] += x.amount;
+      }
+      let bb = start; for (let i = 0; i < H; i++) { bb += inK[i] + pin[i] - pout[i]; B[i][k] = bb; }
+    }
+    for (let i = 0; i < H; i++) {
+      const a = B[i].sort(), q = f => a[Math.round(f * (runs - 1))];
+      let neg = 0; for (let k = 0; k < runs; k++) if (a[k] < 0) neg++;
+      Object.assign(days[i], { p10: q(.1), p50: q(.5), p90: q(.9), pNeg: neg / runs });
+    }
+  }
+  const cushion = plan.cushion || 0;
+  days.forEach(x => { x.status = x.p50 < 0 ? 'short' : (x.p50 < cushion || x.pNeg >= .2) ? 'tight' : 'clear'; });
+  return { now, H, start, days, det, bills, prm, M, cushion };
+}
+
+/* ---------- heads-ups ---------- */
+function episodes(res, upto) {
+  const eps = []; let cur = null;
+  res.days.slice(0, upto || 30).forEach((x, i) => {
+    if (x.status !== 'clear') {
+      if (!cur) cur = { i0: i, i1: i, low: x.p50, lowI: i, pNeg: x.pNeg, short: x.p50 < 0 };
+      else { cur.i1 = i; if (x.p50 < cur.low) { cur.low = x.p50; cur.lowI = i; } cur.pNeg = Math.max(cur.pNeg, x.pNeg); cur.short = cur.short || x.p50 < 0; }
+    } else if (cur) { eps.push(cur); cur = null; }
+  });
+  if (cur) eps.push(cur);
+  return eps;
+}
+function headsUps(ctx, plan, res) {
+  const now = res.now, out = [];
+  episodes(res, 30).forEach(e => {
+    const d0 = now + e.i0, d1 = now + e.i1;
+    const outs = res.bills.filter(b => b.sign < 0 && b.day >= d0 - 3 && b.day <= d1).sort((a, b) => b.amount - a.amount);
+    const ins = res.det.filter(x => x.A > d0 && x.A <= d1 + 4 && x.amount > 4000).slice(0, 2);
+    out.push({ id: 'ep' + d0, type: e.short ? 'short' : 'tight', day: d0, end: d1, low: e.low, lowD: now + e.lowI, pNeg: e.pNeg, cause: outs[0] || null, ins, ep: e });
+  });
+  for (const p of ctx.payers) {
+    const m = res.prm[p.id];
+    if (m.regime && m.regime.type === 'network' && now - m.regime.at <= 21) {
+      const nx = res.det.find(x => x.payer === p.id);
+      let hit = 0;
+      if (nx) { const old = m.Lmode - m.regime.shift, a = nx.S - Math.max(old, m.Lmode) + 1, b = nx.S - Math.min(old, m.Lmode); for (let d = a; d <= b; d++) hit += res.M.cf[p.id](d); hit *= (1 - m.fee); }
+      out.push({ id: 'net' + p.id, type: 'payer', payer: p.id, name: p.name, shift: m.regime.shift, at: m.regime.at, count: m.regime.count, of: m.net ? m.net.pharmacies : ctx.pharmacies, next: nx || null, hit });
+    } else if (m.netMode != null && m.localMode != null && m.nLocal >= 2 && m.Lmode === m.localMode && m.localMode !== m.netMode) {
+      out.push({ id: 'me' + p.id, type: 'note', payer: p.id, name: p.name, mine: m.localMode, theirs: m.netMode });
+    }
+    const od = res.det.find(x => x.payer === p.id && x.overdue);
+    if (od) out.push({ id: 'late' + p.id + od.S, type: 'late', payer: p.id, name: p.name, S: od.S, amount: od.amount, due: nextBiz(od.S) });
+  }
+  const rank = { short: 0, tight: 1, payer: 2, late: 3, note: 4 };
+  return out.sort((a, b) => rank[a.type] - rank[b.type] || (a.day || 0) - (b.day || 0));
+}
+
+/* ---------- fixes ---------- */
+function fixOptions(ctx, plan, res, h) {
+  const now = res.now, target = plan.cushion || 0, e = h.ep;
+  const test = pl => forecast(ctx, pl, now, { runs: 120, prm: res.prm, M: res.M, seed: 11 });
+  const a0 = Math.max(0, e.i0 - 3), a1 = Math.min(res.days.length - 1, e.i1 + 10);
+  const lowSpan = f => { let m = Infinity; for (let i = a0; i <= a1; i++) m = Math.min(m, f.days[i].p50); return m; };
+  const lowOut = f => { let m = Infinity; for (let i = 0; i < 30; i++) if (i < a0 || i > a1) m = Math.min(m, f.days[i].p50); return m; };
+  const base = lowSpan(res), baseOut = lowOut(res), opts = [];
+  const judge = f => { const ls = lowSpan(f), lo = lowOut(f); return { low: ls, clean: lo >= Math.min(baseOut, target) - 50, fixes: ls >= target && lo >= Math.min(baseOut, target) - 50 }; };
+  for (const o of plan.oneoffs) {
+    if (!o.movable || o.sign > 0 || o.day < now || o.day > now + e.i1) continue;
+    let best = null;
+    for (let d = now + e.i1 + 1; d <= now + e.i1 + 21; d++) {
+      if (!isBiz(d)) continue;
+      const pl = clone(plan); pl.oneoffs.find(x => x.id === o.id).day = d;
+      const j = judge(test(pl));
+      if (j.clean && (!best || j.low > best.low + 1)) best = Object.assign({ d }, j);
+      if (j.fixes) break;
+    }
+    if (best && best.low > base + 200) opts.push({ type: 'move', ref: o.id, name: o.name, amount: o.amount, from: o.day, to: best.d, low: best.low, fixes: best.fixes, cost: 0 });
+  }
+  const wb = res.bills.filter(b => b.kind === 'wholesaler' && b.day >= now + e.i0 - 1 && b.day <= now + e.i1 && !b.moved);
+  for (const b of wb) {
+    let best = null;
+    for (let n = 1; n <= 6; n++) {
+      const d = addBiz(b.day, n), pl = clone(plan); pl.ext[b.key] = d;
+      const j = judge(test(pl));
+      if (j.clean && (!best || j.low > best.low + 1)) best = Object.assign({ d, n }, j);
+      if (j.fixes) break;
+    }
+    if (best && best.low > base + 200) opts.push({ type: 'ext', ref: b.key, name: b.label, amount: b.amount, from: b.day, to: best.d, n: best.n, low: best.low, fixes: best.fixes, cost: 0, ask: true });
+  }
+  if (plan.credit && plan.credit.limit > 0) {
+    const amt = Math.min(plan.credit.limit, Math.ceil((target - base + 250) / 500) * 500);
+    if (amt > 0) {
+      const dd = nextBiz(now + e.i0) <= now + e.i0 ? now + e.i0 : prevBiz(now + e.i0) >= now ? prevBiz(now + e.i0) : nextBiz(now);
+      let rd = null;
+      for (let i = e.i1 + 1; i < res.days.length; i++) if (isBiz(now + i) && res.days[i].p50 - amt >= target) { rd = now + i; break; }
+      if (!rd) rd = addBiz(now + e.i1, 5);
+      const interest = amt * plan.credit.apr * (rd - dd) / 365;
+      const pl = clone(plan);
+      pl.oneoffs.push({ id: 'loc' + dd, name: 'Credit line draw', amount: amt, day: dd, sign: 1, kind: 'credit' }, { id: 'locr' + dd, name: 'Credit line repayment', amount: Math.round(amt + interest), day: rd, kind: 'credit' });
+      const j = judge(test(pl));
+      opts.push({ type: 'loc', ref: 'loc' + dd, name: 'Credit line', amount: amt, from: dd, to: rd, interest, low: j.low, fixes: j.fixes, cost: interest });
+    }
+  }
+  return opts.sort((x, y) => (y.fixes - x.fixes) || ((x.ask ? 1 : 0) - (y.ask ? 1 : 0)) || x.cost - y.cost || y.low - x.low);
+}
+function applyFix(plan, f, now) {
+  const pl = clone(plan), id = f.type + ':' + f.ref + ':' + now;
+  if (f.type === 'move') pl.oneoffs.find(x => x.id === f.ref).day = f.to;
+  if (f.type === 'ext') pl.ext[f.ref] = f.to;
+  if (f.type === 'loc') pl.oneoffs.push({ id: f.ref, name: 'Credit line draw', amount: f.amount, day: f.from, sign: 1, kind: 'credit' }, { id: f.ref + 'r', name: 'Credit line repayment', amount: Math.round(f.amount + f.interest), day: f.to, kind: 'credit' });
+  pl.fixes.push({ id, type: f.type, ref: f.ref, name: f.name, amount: f.amount, from: f.from, to: f.to, interest: f.interest || 0, at: now });
+  return pl;
+}
+function canUndo(fx, now) { return Math.min(fx.from, fx.to) >= now; }
+function undoFix(plan, id) {
+  const pl = clone(plan), fx = pl.fixes.find(x => x.id === id); if (!fx) return pl;
+  if (fx.type === 'move') { const o = pl.oneoffs.find(x => x.id === fx.ref); if (o) o.day = fx.from; }
+  if (fx.type === 'ext') delete pl.ext[fx.ref];
+  if (fx.type === 'loc') pl.oneoffs = pl.oneoffs.filter(x => x.id !== fx.ref && x.id !== fx.ref + 'r');
+  pl.fixes = pl.fixes.filter(x => x.id !== id);
+  return pl;
+}
+
+/* ---------- time passing (sample world only) ---------- */
+function advance(ctx, plan) {
+  const d = ctx.now, ev = [];
+  for (const x of ctx.deps) if (x.day === d) { const p = ctx.payers.find(q => q.id === x.payer); ctx.ledger.flows.push({ day: d, amount: x.amount, label: p.name, payer: x.payer }); ev.push({ type: 'in', payer: x.payer, name: p.name, amount: x.amount }); }
+  const pf = e => ctx.purch[e - ctx.W] || 0;
+  for (const b of billsIn(ctx, plan, d, d, pf)) { ctx.ledger.flows.push({ day: d, amount: b.sign * b.amount, label: b.label, kind: b.kind }); ev.push({ type: b.sign > 0 ? 'credit' : 'out', name: b.label, amount: b.amount, kind: b.kind }); }
+  ctx.now = d + 1;
+  return ev;
+}
+
+/* ---------- how close has the clock been? ---------- */
+function accuracy(ctx, upto, win) {
+  win = win || 14;
+  const C = ctx._acc || (ctx._acc = new Map()), out = [];
+  for (let d = ctx.W + 10; d + win - 1 < upto && d + win - 1 <= ctx.dataEnd; d++) {
+    if (!C.has(d + ':' + win)) {
+      const M = models(ctx, d), e = d + win - 1; let pred = 0, copy = 0, act = 0;
+      for (const p of ctx.payers) {
+        const prm = learn(ctx, p.id, d);
+        for (const x of predictPayouts(ctx, prm, d, e + 6, M.cf[p.id], null)) {
+          if (x.overdue) { if (x.A <= e) pred += x.amount; continue; }
+          const base = nextBiz(x.S); prm.dHist.forEach((q, k) => { const A = addBiz(base, k); if (A >= d && A <= e) pred += x.amount * q; });
+        }
+        for (let x = d; x <= e; x++) {
+          if (p.card) { if (isBiz(x)) { let y = x - 1; while (y >= ctx.W && !isBiz(y)) { copy += M.cf[p.id](y) * .98; y--; } copy += M.cf[p.id](y) * .98; } }
+          else copy += M.cf[p.id](x - 14) * .99;
+        }
+      }
+      for (const x of ctx.deps) if (x.day >= d && x.day <= e) act += x.amount;
+      C.set(d + ':' + win, { d, pred, copy, act, cc: act ? Math.abs(pred - act) / act : 0, cp: act ? Math.abs(copy - act) / act : 0 });
+    }
+    out.push(C.get(d + ':' + win));
+  }
+  return out;
+}
+
+/* ---------- start-up ---------- */
+function initSample(T0) {
+  const ctx = makeSample(T0), plan = samplePlan(ctx);
+  ctx.recon = reconcileAll(ctx);
+  // The sample story: the next wholesaler due date (4+ days out) lands right before
+  // a payroll Friday and a planned stock-up order, while the big payouts come after.
+  const dues = sched({ type: 'semimonthly', doms: [10, 25] }, T0 - 12, T0 + 60).map(nextBiz).filter(d => d >= T0 + 4 && d <= T0 + 26);
+  const pay = plan.recurring.find(b => b.id === 'pay');
+  let best = null;
+  for (const due of dues) {
+    let pf = due; while (wd(pf) !== 5) pf++;
+    pay.rule.anchor = pf;
+    ctx.ledger = { open: 0, flows: [] }; ctx.now = ctx.W;
+    while (ctx.now < T0) advance(ctx, plan);
+    const f0 = forecast(ctx, plan, T0, { runs: 0, start: 0 });
+    const lowAt = (a, b) => { let m = Infinity; for (let i = Math.max(0, a); i <= Math.min(44, b); i++) m = Math.min(m, f0.days[i].det); return m; };
+    const low0 = lowAt(due - T0, due - T0 + 4), rest = Math.min(lowAt(0, due - T0 - 1), lowAt(due - T0 + 5, 44));
+    const c = { due, pf, low0, margin: rest - low0, flows: ctx.ledger.flows };
+    if (!best || c.margin > best.margin) best = c;
+    if (c.margin >= 4000) { best = c; break; }
+  }
+  pay.rule.anchor = best.pf; ctx.ledger = { open: 0, flows: best.flows }; ctx.now = T0;
+  let b = 0, H = 0, relHist = 0; const fl = ctx.ledger.flows;
+  for (let i = 0; i < fl.length; i++) { b += fl[i].amount; if (i === fl.length - 1 || fl[i + 1].day !== fl[i].day) relHist = Math.min(relHist, b); }
+  H = b;
+  const due = best.due, need = Math.ceil((15200 + best.low0 + H - relHist) / 100) * 100;
+  const stock = clamp(Math.ceil(need / 100) * 100, 6500, 24000), extra = clamp(need - stock, 0, 12000);
+  let sd = prevBiz(due - 1); if (sd < T0 + 2) sd = due;
+  plan.oneoffs.push({ id: 'stock', name: 'Flu season stock-up', amount: stock, day: sd, movable: true, kind: 'oneoff' });
+  if (extra >= 1000) plan.oneoffs.push({ id: 'ins', name: 'Store insurance renewal', amount: extra, day: prevBiz(due - 1) >= T0 + 1 ? prevBiz(due - 1) : due, kind: 'oneoff' });
+  const used = stock + (extra >= 1000 ? extra : 0), deficit = Math.max(0, need - used);
+  const depth = Math.min(-2500, -9200 + Math.max(0, deficit - 4000));
+  const cashT0 = depth - best.low0 + used;
+  ctx.ledger.open = Math.round(cashT0 - H);
+  ctx.engineered = { due, sd, stock, extra, need, margin: best.margin, histMin: ctx.ledger.open + relHist, start: cashAt(ctx, T0) };
+  return { ctx, plan };
+}
+
+/* ---------- your own numbers ---------- */
+const BLOCK = /(patient|first ?name|last ?name|surname|birth|dob|address|phone|phn|health ?card|drug|medication|din\b|ndc|rx ?(#|no|num|number)|prescription ?(#|no|num|number)|sig\b)/i;
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(v => v.trim() !== '')) rows.push(row); row = []; }
+    else cell += c;
+  }
+  row.push(cell); if (row.some(v => v.trim() !== '')) rows.push(row);
+  return rows.map(r => r.map(v => v.trim()));
+}
+function parseDay(s) {
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s); if (m) return dayOf(+m[1], +m[2], +m[3]);
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s); if (m) return dayOf(+m[3], +m[1], +m[2]);
+  return null;
+}
+function parseAmt(s) { const neg = /^\(.*\)$/.test(s) || /^-/.test(s); const v = parseFloat(String(s).replace(/[^0-9.]/g, '')); return isNaN(v) ? null : (neg ? -v : v); }
+function readTable(text, need, label) {
+  const rows = parseCSV(text || ''); if (!rows.length) return { err: label + ' is empty.' };
+  const head = rows[0].map(h => h.toLowerCase());
+  const bad = head.find(h => BLOCK.test(h));
+  if (bad) return { err: label + ' has a column called "' + bad + '". Cash Clock only takes daily totals, so remove patient and drug columns and try again.' };
+  const idx = {}; for (const n of need) { const i = head.findIndex(h => h.replace(/[^a-z]/g, '') === n.replace(/[^a-z]/g, '')); if (i < 0 && !n.endsWith('?')) return { err: label + ' needs a "' + n + '" column. Found: ' + rows[0].join(', ') + '.' }; idx[n.replace('?', '')] = i; }
+  const out = [], skipped = [];
+  rows.slice(1).forEach((r, i) => {
+    const day = parseDay(r[idx.date] || ''), amount = parseAmt(r[idx.amount] || ''), payer = (r[idx.payer] || '').trim();
+    if (day == null || amount == null || !payer) { skipped.push(i + 2); return; }
+    const o = { day, amount, payer };
+    if (idx.period_end != null && idx.period_end >= 0 && r[idx.period_end]) { const pe = parseDay(r[idx.period_end]); if (pe != null) o.periodEnd = pe; }
+    out.push(o);
+  });
+  return { rows: out, skipped };
+}
+function detectCad(days) {
+  if (!days.length) return { type: 'weekly', wd: 5 };
+  if (days.length < 2) return { type: 'monthly', dom: parts(days[0]).dd };
+  const g = []; for (let i = 1; i < days.length; i++) g.push(days[i] - days[i - 1]);
+  g.sort((a, b) => a - b); const med = g[g.length >> 1];
+  const cnt = a => { const h = new Map(); a.forEach(v => h.set(v, (h.get(v) || 0) + 1)); return modeOf([...h]); };
+  if (med <= 2) return { type: 'daily' };
+  if (med <= 10) return { type: 'weekly', wd: cnt(days.map(wd)) };
+  if (med <= 20) { const last = days[days.length - 1]; return { type: 'biweekly', wd: wd(last), anchor: last }; }
+  return { type: 'monthly', dom: cnt(days.map(d => parts(d).dd)) };
+}
+function initOwn(claimsText, depositsText, cash, T0) {
+  const a = readTable(claimsText, ['date', 'payer', 'amount'], 'The claims file'); if (a.err) return { err: a.err };
+  const b = readTable(depositsText, ['date', 'payer', 'amount', 'period_end?'], 'The deposits file'); if (b.err) return { err: b.err };
+  if (!a.rows.length || !b.rows.length) return { err: 'Both files need at least one row with a date, payer and amount.' };
+  const names = [...new Set(a.rows.map(r => r.payer).concat(b.rows.map(r => r.payer)))];
+  const W = Math.min(...a.rows.map(r => r.day)), dataEnd = Math.max(...a.rows.map(r => r.day), ...b.rows.map(r => r.day));
+  const n = dataEnd - W + 1 + 7, claims = {};
+  const payers = names.map((nm, i) => {
+    const id = 'p' + i, card = /card|cash|front|pos|copay/i.test(nm);
+    const days = b.rows.filter(r => r.payer === nm).map(r => r.day).sort((x, y) => x - y);
+    claims[id] = new Float64Array(n);
+    return { id, name: nm, kind: card ? 'Card and cash sales' : 'Plan', card, cad: card ? { type: 'daily' } : detectCad(days), L0: card ? 1 : 10, fee0: card ? .02 : .01 };
+  });
+  const idOf = nm => payers[names.indexOf(nm)].id;
+  a.rows.forEach(r => { if (r.day >= W) claims[idOf(r.payer)][r.day - W] += r.amount; });
+  const deps = b.rows.filter(r => r.amount > 0).map(r => ({ day: r.day, payer: idOf(r.payer), amount: r.amount, periodEnd: r.periodEnd })).sort((x, y) => x.day - y.day);
+  const ctx = { mode: 'own', name: 'Your pharmacy', T0, W, END: dataEnd, dataEnd, payers, claims, purch: null, deps, net: null, pharmacies: 0 };
+  ctx.recon = reconcileAll(ctx);
+  ctx.ledger = { open: cash, flows: [] }; ctx.now = T0;
+  return { ctx, info: { claims: a.rows.length, deposits: b.rows.length, payers: payers.length, skipped: a.skipped.length + b.skipped.length, from: W, to: dataEnd } };
+}
+function sampleCSV(ctx, kind) {
+  const lines = [], to = ctx.T0 - 1, ymd = d => { const p = parts(d); return p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.dd).padStart(2, '0'); };
+  if (kind === 'claims') {
+    lines.push('date,payer,amount');
+    for (let d = ctx.W; d <= to; d++) for (const p of ctx.payers) { const v = ctx.claims[p.id][d - ctx.W]; if (v) lines.push(ymd(d) + ',' + p.name + ',' + v.toFixed(2)); }
+  } else {
+    lines.push('date,payer,amount');
+    for (const x of ctx.deps) if (x.day <= to) lines.push(ymd(x.day) + ',' + ctx.payers.find(p => p.id === x.payer).name + ',' + x.amount.toFixed(2));
+  }
+  return lines.join('\n');
+}
+
+const API = { DAY, WDS, WDL, MON, wd, dayOf, parts, todayDay, isHoliday, isBiz, nextBiz, prevBiz, addBiz, bizGap, fmt, ord, money, rng, sched, schedAfter, schedAtOrBefore, cadText, periodOf,
+  makeSample, samplePlan, reconcileAll, netStats, learn, learnAll, cashDays, models, predictPayouts, billsIn, cashAt, forecast, episodes, headsUps, fixOptions, applyFix, undoFix, canUndo,
+  advance, accuracy, initSample, parseCSV, parseDay, readTable, initOwn, sampleCSV, clone };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CC = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>{
+const E = window.CC;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const M = (v, k) => E.money(v, k);
+const lc = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+const isCard = pid => { const p = S.ctx.payers.find(q => q.id === pid); return !!(p && p.card); };
+const SAMPLE_T0 = E.dayOf(2026, 12, 5), KEY = 'cashclock.v1', MAXOFF = 56;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ymd = d => { const p = E.parts(d); return p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.dd).padStart(2, '0'); };
+const num = v => { const x = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isNaN(x) ? null : x; };
+let S = null, R = null, view = 'clock', playing = null, news = '';
+
+/* ---------- state ---------- */
+function save() {
+  try {
+    const o = { mode: S.mode, off: S.ctx.now - S.ctx.T0, plan: S.plan, log: S.log.slice(-300), seen: S.seen };
+    if (S.mode === 'own') o.own = S.own;
+    localStorage.setItem(KEY, JSON.stringify(o));
+  } catch (e) { /* storage is optional */ }
+}
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+function startSample(saved) {
+  const { ctx, plan } = E.initSample(SAMPLE_T0);
+  S = { mode: 'sample', ctx, plan: saved && saved.plan ? saved.plan : plan, log: saved && saved.log ? saved.log : [], seen: saved && saved.seen ? saved.seen : { short: [], payer: [] } };
+  const off = saved ? Math.max(0, Math.min(MAXOFF, saved.off | 0)) : 0;
+  for (let i = 0; i < off; i++) E.advance(ctx, S.plan);
+  news = off ? '' : 'Press <b>Next day</b> to see what really happens, and watch the clock learn as payouts land.';
+}
+function ownPlan(ctx) {
+  const p = E.samplePlan(ctx); let f = ctx.now; while (E.wd(f) !== 5) f++;
+  p.recurring.forEach(b => { b.derive = null; if (b.id === 'pay') b.rule.anchor = f; });
+  return p;
+}
+function startOwn(own, plan, log) {
+  const r = E.initOwn(own.claims, own.deps, own.cash, E.todayDay());
+  if (r.err) return r.err;
+  S = { mode: 'own', ctx: r.ctx, plan: plan || ownPlan(r.ctx), log: log || [], own, info: r.info, seen: { short: [], payer: [] } };
+  news = '';
+  return null;
+}
+
+/* ---------- compute ---------- */
+function compute() {
+  const ctx = S.ctx, now = ctx.now;
+  const res = E.forecast(ctx, S.plan, now);
+  const hu = E.headsUps(ctx, S.plan, res);
+  hu.filter(h => h.type === 'short' || h.type === 'tight').slice(0, 3).forEach(h => { h.fixes = E.fixOptions(ctx, S.plan, res, h); });
+  hu.forEach(h => {
+    if (h.type === 'short' && !S.seen.short.some(x => x.from <= h.end && x.to >= h.day)) S.seen.short.push({ from: h.day, to: h.end, at: now });
+    if (h.type === 'payer' && !S.seen.payer.some(x => x.p === h.payer && now - x.d < 28)) { S.seen.payer.push({ p: h.payer, d: now }); S.log.push({ day: now, what: 'Clock noticed ' + h.name + ' paying ' + h.shift + ' days later, seen at ' + h.count + ' other pharmacies', said: 'Before your own payout showed it' }); }
+  });
+  R = { res, hu };
+}
+
+/* ---------- words ---------- */
+function causeText(h) {
+  const outs = R.res.bills.filter(b => b.sign < 0 && b.day >= h.day - 3 && b.day <= h.end && b.amount >= 2000).sort((a, b) => b.amount - a.amount).slice(0, 2).sort((a, b) => a.day - b.day);
+  let t = '';
+  if (outs[0]) t += 'The ' + M(outs[0].amount) + ' ' + esc(lc(outs[0].label)) + ' is due ' + E.fmt(outs[0].day);
+  if (outs[1]) t += ', then ' + esc(lc(outs[1].label)) + ' (' + M(outs[1].amount) + ') ' + E.fmt(outs[1].day);
+  if (t) t += '. ';
+  const ins = h.ins.filter(x => !isCard(x.payer));
+  if (ins.length) t += ins.map((x, i) => esc(x.name) + ' (about ' + M(x.amount) + ')' + (i ? ' ' : ' lands ') + E.fmt(x.A)).join(' and ') + '.';
+  return t;
+}
+const pText = h => h.pNeg >= .95 ? 'almost certain' : h.pNeg < .01 ? 'under 1%' : Math.round(h.pNeg * 100) + '%';
+function epTitle(h) {
+  const days = R.res.days.filter(x => x.d >= h.day && x.d <= h.end && (h.type === 'short' ? x.status === 'short' : x.status !== 'clear')).length || h.end - h.day + 1;
+  const span = days > 1 ? 'for ' + days + ' days from ' + E.fmt(h.day) : 'on ' + E.fmt(h.day);
+  return h.type === 'short' ? 'Short about ' + M(Math.round(-h.low / 100) * 100) + ' ' + span : 'Down to ' + M(h.low) + ' ' + span;
+}
+const sv = (p, w) => '<svg width="' + (w || 14) + '" height="' + (w || 14) + '" viewBox="0 0 ' + (w || 14) + ' ' + (w || 14) + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const ICON = {
+  short: sv('<circle cx="7" cy="7" r="6.1"/><path d="M4.7 4.7l4.6 4.6M9.3 4.7l-4.6 4.6"/>'),
+  tight: sv('<path d="M7 1.5l5.9 10.6H1.1z"/><path d="M7 5.5v3"/><circle cx="7" cy="10.2" r=".5" fill="currentColor"/>'),
+  payer: sv('<circle cx="7" cy="7" r="6"/><path d="M7 3.7V7l2.3 1.5"/>'),
+  note: sv('<circle cx="7" cy="7" r="6"/><path d="M7 6.3v3.9"/><circle cx="7" cy="4.2" r=".5" fill="currentColor"/>'),
+  ok: sv('<circle cx="7" cy="7" r="6"/><path d="M4.4 7.2l1.8 1.8 3.5-3.7"/>')
+};
+ICON.late = ICON.payer;
+const TAG = { short: 'Cash short', tight: 'Under cushion', payer: 'Payer change', note: 'Just you', late: 'Late payout', ok: 'All clear' };
+function fixText(o) {
+  if (o.type === 'move') return { a: 'Move the ' + M(o.amount) + ' ' + esc(lc(o.name)) + ' to ' + E.fmt(o.to), m: o.fixes ? 'Lowest point becomes ' + M(o.low) + '. Costs nothing.' : o.low >= 0 ? 'Keeps you above $0 (lowest ' + M(o.low) + '), still under your cushion.' : 'Cuts the low to ' + M(o.low) + '. Costs nothing.' };
+  if (o.type === 'loc') return { a: 'Draw ' + M(o.amount) + ' on your credit line ' + E.fmt(o.from) + ', repay ' + E.fmt(o.to), m: 'About ' + M(Math.max(1, o.interest)) + ' in interest. Lowest point ' + M(o.low) + '.' };
+  return { a: 'Ask your wholesaler to collect the ' + M(o.amount) + ' statement ' + E.fmt(o.to), m: o.n + ' business day' + (o.n > 1 ? 's' : '') + ' later. Needs your rep’s OK. Lowest point ' + M(o.low) + '.' };
+}
+const fixList = h => (h.fixes || []).filter(o => o.low > h.low + 200).slice(0, 3);
+function fixRows(h) {
+  const fx = fixList(h);
+  if (!fx.length) return '';
+  return '<div class="fixes">' + fx.map((o, i) => { const t = fixText(o); return '<div class="fx"><div><b>' + t.a + '</b><span class="m">' + t.m + '</span></div><button class="lnk" type="button" data-fix="' + esc(h.id) + '|' + i + '">Apply</button></div>'; }).join('') + '</div>';
+}
+function fixBlock(h) {
+  const fx = fixList(h);
+  if (!fx.length) return '<div class="fixlab">No fix found in your plan</div><div class="alt" style="border:0">Nothing you listed can move far enough. Ask your bank about a short credit line before ' + E.fmt(h.day) + '.</div>';
+  const t = fixText(fx[0]);
+  return '<div class="fixlab">Best fix</div><div class="best"><b>' + t.a + '</b><span class="m">' + t.m + '</span><button class="b glass" type="button" data-fix="' + esc(h.id) + '|0">Apply fix</button></div>'
+    + (fx.length > 1 ? '<div class="alts">' + fx.slice(1).map((o, i) => { const u = fixText(o); return '<div class="alt"><span><b>' + u.a + '.</b> ' + u.m + '</span><button class="lnk" type="button" data-fix="' + esc(h.id) + '|' + (i + 1) + '">Apply</button></div>'; }).join('') + '</div>' : '');
+}
+function flagged(h) { const f = h.type === 'short' && S.seen.short.find(x => x.from <= h.end && x.to >= h.day); return f ? f.at : S.ctx.now; }
+function huItem(h) {
+  const now = S.ctx.now; let title = '', body = '';
+  if (h.type === 'short' || h.type === 'tight') {
+    title = epTitle(h);
+    body = '<p>' + causeText(h) + ' Chance of dropping below $0: <b>' + pText(h) + '</b>.</p>' + fixRows(h);
+  } else if (h.type === 'payer') {
+    title = esc(h.name) + ' is paying ' + Math.abs(h.shift) + ' days ' + (h.shift > 0 ? 'later' : 'sooner');
+    body = '<p>It started ' + E.fmt(h.at) + '. ' + h.count + ' of ' + h.of + ' pharmacies on Cash Clock have seen it already.' + (h.next ? ' Your ' + E.fmt(h.next.A) + ' payout will likely be about ' + M(h.hit) + ' smaller, about ' + M(h.next.amount) + '. The clock has moved that money to the next payout.' : '') + '</p>';
+  } else if (h.type === 'note') {
+    title = esc(h.name) + ' pays you ' + Math.abs(h.mine - h.theirs) + ' days ' + (h.mine > h.theirs ? 'later' : 'sooner') + ' than most pharmacies';
+    body = '<p>Your payouts cover claims up to ' + h.mine + ' days before payday. At other pharmacies it is ' + h.theirs + '. Worth asking ' + esc(h.name) + ' or your contract rep why.</p>';
+  } else if (h.type === 'late') {
+    title = esc(h.name) + '’s payout is late';
+    body = '<p>About ' + M(h.amount) + ' was due ' + E.fmt(h.due) + '. The clock now expects it ' + E.fmt(E.nextBiz(now)) + '.</p>';
+  }
+  return '<div class="hu"><span class="tag ' + h.type + '">' + ICON[h.type] + TAG[h.type] + '</span><h3>' + title + '</h3>' + body + '</div>';
+}
+
+/* ---------- clock view ---------- */
+function whenWord(d) { const n = d - S.ctx.now; return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? E.WDL[E.wd(d)] : 'on ' + E.fmt(d); }
+function renderClock() {
+  const res = R.res, now = S.ctx.now, d30 = res.days.slice(0, 30);
+  let low = d30[0]; d30.forEach(x => { if (x.p50 < low.p50) low = x; });
+  const first = R.hu.find(h => h.type === 'short' || h.type === 'tight');
+  const big = res.bills.filter(b => b.sign < 0 && b.day < now + 30).sort((a, b) => b.amount - a.amount)[0];
+  if (first) {
+    $('#finding').textContent = (first.type === 'short' ? 'Cash runs short ' : 'Cash dips under your cushion ') + whenWord(first.day);
+    const o = res.bills.filter(b => b.sign < 0 && b.day >= first.day - 3 && b.day <= first.end && b.amount >= 2000).sort((a, b) => b.amount - a.amount)[0];
+    const late = o ? first.ins.filter(x => !isCard(x.payer) && x.A > o.day) : [];
+    const fl = flagged(first);
+    $('#lead').innerHTML = 'Lowest point <b class="' + (first.low < 0 ? 'neg' : '') + '">' + M(first.low) + '</b> on ' + E.fmt(first.lowD) + '. '
+      + (o ? 'The ' + M(o.amount) + ' ' + esc(lc(o.label)) + ' is due ' + E.fmt(o.day) + (late.length ? ', before ' + (late.length === 1 ? esc(late[0].name) + ' pays' : 'the next plan payouts land') : '') + '. ' : '')
+      + 'Chance it happens: <b>' + pText(first) + '</b>.' + (fl < now ? ' First flagged ' + E.fmt(fl) + '.' : '');
+    $('#rxmain').innerHTML = fixBlock(first);
+  } else {
+    $('#finding').textContent = 'Clear for the next 30 days';
+    $('#lead').innerHTML = 'Lowest point <b>' + M(low.p50) + '</b> on ' + E.fmt(low.d) + (low.p50 >= res.cushion ? ', above' : ', under') + ' your ' + M(res.cushion) + ' cushion.' + (big ? ' Biggest bill ahead: the ' + M(big.amount) + ' ' + esc(lc(big.label)) + ' on ' + E.fmt(big.day) + '.' : '');
+    $('#rxmain').innerHTML = '';
+  }
+  const in14 = res.det.filter(x => x.A < now + 14), out14 = res.bills.filter(b => b.sign < 0 && b.day < now + 14);
+  const sum = a => a.reduce((s, x) => s + x.amount, 0), nPlan = in14.filter(x => !isCard(x.payer)).length;
+  const hist = S.ctx.ledger.flows.length > 0, wk = hist ? res.start - E.cashAt(S.ctx, now - 7) : null;
+  const st = (k, v, s) => '<div class="st"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>';
+  $('#figs').innerHTML = st('In the bank today', M(res.start), hist ? (wk >= 0 ? 'Up ' : 'Down ') + M(Math.abs(wk), 'k') + ' on last week' : 'You entered this')
+    + st('Coming in, 14 days', '+' + M(sum(in14), 'k'), nPlan + ' plan payout' + (nPlan === 1 ? '' : 's') + ' plus card sales')
+    + st('Going out, 14 days', '−' + M(sum(out14), 'k'), out14.length + ' bill' + (out14.length === 1 ? '' : 's'));
+  const fx = S.plan.fixes;
+  $('#fixlist').innerHTML = fx.length ? '<div class="fixlab">In your plan</div>' + fx.map(f => {
+    const t = f.type === 'move' ? 'Moved the ' + esc(lc(f.name)) + ' to ' + E.fmt(f.to) : f.type === 'loc' ? 'Credit line ' + M(f.amount) + ', ' + E.fmt(f.from) + ' to ' + E.fmt(f.to) : 'Wholesaler collects ' + E.fmt(f.to) + ' instead of ' + E.fmt(f.from);
+    const ok = E.canUndo(f, now);
+    return '<div class="alt"><span><b>' + t + '</b></span><button class="lnk" type="button" data-undo="' + esc(f.id) + '"' + (ok ? '' : ' disabled title="Already happened"') + '>' + (ok ? 'Undo' : 'Done') + '</button></div>';
+  }).join('') : '';
+  const rest = R.hu.filter(h => h !== first);
+  $('#rxmore').innerHTML = rest.length ? rest.map(huItem).join('') : '<p class="empty">Nothing else right now.</p>';
+  renderSched(); drawWheel(); drawFC();
+}
+function renderSched() {
+  const res = R.res, now = S.ctx.now, rows = []; let lastM = E.parts(now).m;
+  for (let i = 0; i < 14; i++) {
+    const x = res.days[i], ins = res.det.filter(p => p.A === x.d), outs = res.bills.filter(b => b.day === x.d);
+    if (!ins.length && !outs.length) continue;
+    const p = E.parts(x.d);
+    if (p.m !== lastM) { rows.push('<div class="mon">' + MONTHS[p.m - 1] + '</div>'); lastM = p.m; }
+    const card = ins.filter(q => isCard(q.payer)), plans = ins.filter(q => !card.includes(q));
+    let f = plans.map(q => '<div class="fl in"><span>' + esc(q.name) + (q.overdue ? ' (late)' : '') + '</span><span class="a">' + M(q.amount) + '</span></div>').join('');
+    if (card.length) f += '<div class="fl in"><span>Card and cash sales</span><span class="a">' + M(card.reduce((s, q) => s + q.amount, 0)) + '</span></div>';
+    f += outs.map(b => '<div class="fl ' + (b.sign > 0 ? 'in' : 'out') + '"><span>' + esc(b.label) + '</span><span class="a">' + M(b.amount) + '</span></div>').join('');
+    const col = x.status === 'short' ? 'var(--short)' : x.status === 'tight' ? 'var(--tight)' : 'var(--okdot)';
+    rows.push('<div class="srow"><div class="dt"><b>' + p.dd + '</b><span>' + (i === 0 ? 'Today' : E.WDS[E.wd(x.d)]) + '</span></div><div class="fls">' + f + '</div><div class="bal"><i class="dot" style="background:' + col + '"></i><span class="' + (x.p50 < 0 ? 'neg' : '') + '">' + M(x.p50) + '</span></div></div>');
+  }
+  $('#sched').innerHTML = rows.join('') || '<p class="empty">Nothing lands or leaves in the next two weeks.</p>';
+}
+
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.classList.add('on');
+  const r = tip.getBoundingClientRect(); let L = x + 16, T = y + 16;
+  if (L + r.width > innerWidth - 8) L = x - r.width - 16;
+  if (T + r.height > innerHeight - 8) T = y - r.height - 16;
+  tip.style.left = Math.max(8, L) + 'px'; tip.style.top = Math.max(8, T) + 'px';
+}
+function hideTip() { tip.classList.remove('on'); }
+function dayTip(i) {
+  const x = R.res.days[i], ins = R.res.det.filter(p => p.A === x.d), outs = R.res.bills.filter(b => b.day === x.d);
+  return '<div class="d">' + E.fmt(x.d, 'long') + '</div><b>' + M(x.p50) + '</b> <span class="d">likely at day’s end</span><div class="d">8 in 10 days like it: ' + M(x.p10, 'k') + ' to ' + M(x.p90, 'k') + (x.pNeg > .005 ? ', ' + Math.round(x.pNeg * 100) + '% chance below $0' : '') + '</div>'
+    + ins.map(p => '<div class="r"><span>' + esc(p.name) + '</span><span>+' + M(p.amount) + '</span></div>').join('')
+    + outs.map(b => '<div class="r"><span>' + esc(b.label) + '</span><span>' + (b.sign > 0 ? '+' : '−') + M(b.amount) + '</span></div>').join('');
+}
+
+/* ---------- the dial ---------- */
+const wheel = $('#wheel');
+const SEG = { short: '#f45b5b', tight: '#ffb547', clear: '#2e5a6c' };
+const f1 = v => (+v).toFixed(1);
+const pt = (cx, cy, r, a) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+const arc = (cx, cy, r, a0, a1) => { const p = pt(cx, cy, r, a0), q = pt(cx, cy, r, a1); return 'M' + f1(p[0]) + ' ' + f1(p[1]) + 'A' + f1(r) + ' ' + f1(r) + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + f1(q[0]) + ' ' + f1(q[1]); };
+function drawWheel() {
+  if (!R || view !== 'clock') return;
+  const W = wheel.clientWidth, H = wheel.clientHeight; if (!W || !H) return;
+  const s = Math.min(W, H), cx = W / 2, cy = H / 2, sw = Math.max(9, s * .04), rS = s / 2 - sw / 2 - 20, step = 12;
+  const days = R.res.days.slice(0, 30), now = S.ctx.now;
+  const first = R.hu.find(h => h.type === 'short' || h.type === 'tight');
+  let low = 0; days.forEach((x, i) => { if (x.p50 < days[low].p50) low = i; });
+  const target = first ? first.day - now : low, onDial = target >= 0 && target <= 29;
+  /* the tide: each day's likely balance, drawn out from the $0 ring (sea-glass) or in from it (coral) */
+  const rT0 = Math.max(rS * .5, 80), rT1 = rS - sw / 2 - 10;
+  const vals = days.map(x => x.p50), vmin = Math.min(0, ...vals), vmax = Math.max(R.res.cushion, ...vals);
+  const rv = v => rT0 + (v - vmin) / Math.max(1, vmax - vmin) * (rT1 - rT0), r0 = rv(0);
+  const edge = [];
+  for (let t = 0; t <= 29.001; t += .25) { const i = Math.min(28, Math.floor(t)), f = t - i, v = vals[i] * (1 - f) + vals[i + 1] * f; edge.push(pt(cx, cy, rv(v), -90 + t * step)); }
+  const ed = 'M' + edge.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L');
+  const ze = pt(cx, cy, r0, -90 + 29 * step), zs = pt(cx, cy, r0, -90);
+  const area = ed + 'L' + f1(ze[0]) + ' ' + f1(ze[1]) + 'A' + f1(r0) + ' ' + f1(r0) + ' 0 1 0 ' + f1(zs[0]) + ' ' + f1(zs[1]) + 'Z';
+  let g = '<defs><clipPath id="tin"><circle cx="' + cx + '" cy="' + cy + '" r="' + f1(r0) + '"/></clipPath><clipPath id="tout"><path clip-rule="evenodd" d="M-20 -20H' + (W + 20) + 'V' + (H + 20) + 'H-20Z M' + f1(cx - r0) + ' ' + cy + 'a' + f1(r0) + ' ' + f1(r0) + ' 0 1 0 ' + f1(2 * r0) + ' 0a' + f1(r0) + ' ' + f1(r0) + ' 0 1 0 ' + f1(-2 * r0) + ' 0Z"/></clipPath></defs>';
+  g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(rS) + '" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="' + f1(sw + 10) + '"/>';
+  g += '<g class="' + (wheel._drawn ? '' : 'rise') + '" style="transform-origin:' + cx + 'px ' + cy + 'px">'
+    + '<path d="' + area + '" fill="#7fd6c6" fill-opacity=".17" clip-path="url(#tout)"/>'
+    + '<path d="' + area + '" fill="#f45b5b" fill-opacity=".34" clip-path="url(#tin)"/>'
+    + '<path d="' + ed + '" fill="none" stroke="#7fd6c6" stroke-width="2" stroke-linejoin="round" clip-path="url(#tout)"/>'
+    + '<path d="' + ed + '" fill="none" stroke="#ff8f8f" stroke-width="2" stroke-linejoin="round" clip-path="url(#tin)"/>'
+    + (vmin < 0 ? '<circle cx="' + cx + '" cy="' + cy + '" r="' + f1(r0) + '" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1" stroke-dasharray="2 4"/>' : '')
+    + '</g>';
+  wheel._drawn = true;
+  const cap = sw / 2 / rS * 180 / Math.PI, half = Math.max(.4, (step - 3) / 2 - cap);
+  days.forEach((x, i) => {
+    const a = -90 + i * step, d = arc(cx, cy, rS, a - half, a + half), col = i === 0 && x.status === 'clear' ? '#7fd6c6' : (SEG[x.status] || SEG.clear);
+    const word = x.status === 'short' ? 'below $0' : x.status === 'tight' ? 'under your cushion' : 'clear';
+    g += '<g class="sg" tabindex="0" data-i="' + i + '" role="img" aria-label="' + (i ? '' : 'Today, ') + E.fmt(x.d) + ': likely ' + M(x.p50) + ' at day’s end, ' + word + '">'
+      + '<path d="' + arc(cx, cy, rS, a - step / 2, a + step / 2) + '" fill="none" stroke="transparent" stroke-width="' + f1(sw + 18) + '"/>'
+      + '<path class="fr" d="' + d + '" fill="none" stroke="#fff" stroke-width="' + f1(sw + 6) + '" stroke-linecap="round"/>'
+      + '<path class="vis" d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + f1(sw) + '" stroke-linecap="round"/></g>';
+  });
+  if (!(onDial && target === 0)) g += '<text x="' + cx + '" y="' + f1(cy - rS - sw / 2 - 10) + '" text-anchor="middle" style="font-size:12.5px;font-weight:650;fill:#a8c0c7">Today</text>';
+  const big = Math.min(s * .2, rT0 * .9), sm = Math.max(13, Math.min(16, s * .032));
+  let c1, lines, chip, chipFill, chipInk = '#fff';
+  if (first) {
+    const n = first.day - now, sh = first.type === 'short';
+    c1 = n <= 0 ? 'Today' : String(n);
+    lines = n <= 0 ? (sh ? ['cash runs short'] : ['cash dips under', 'your cushion']) : sh ? [n === 1 ? 'day until' : 'days until', 'cash runs short'] : [n === 1 ? 'day until cash' : 'days until cash', 'dips under cushion'];
+    chip = E.fmt(first.day); chipFill = SEG[first.type]; if (!sh) chipInk = '#2a1a00';
+  } else {
+    c1 = '30+'; lines = ['days in the clear']; chip = 'Lowest ' + M(days[low].p50, 'k') + ', ' + E.fmt(days[low].d, 'md'); chipFill = 'rgba(255,255,255,.1)'; chipInk = '#cfe3e6';
+  }
+  const bigF = c1.length > 3 ? big * .52 : big, chipH = sm * 1.9;
+  const hB = bigF * .72 + sm * 1.5 + (lines.length - 1) * sm * 1.35 + sm * .8 + chipH;
+  let y = cy - hB / 2 + bigF * .72;
+  g += '<text x="' + cx + '" y="' + f1(y) + '" text-anchor="middle" style="font-size:' + f1(bigF) + 'px;font-weight:800;font-stretch:118%;letter-spacing:-.04em;fill:#fff;font-variant-numeric:tabular-nums">' + c1 + '</text>';
+  lines.forEach((t, k) => { y += k ? sm * 1.35 : sm * 1.5; g += '<text x="' + cx + '" y="' + f1(y) + '" text-anchor="middle" style="font-size:' + f1(sm) + 'px;fill:#a8c0c7">' + t + '</text>'; });
+  const ct = y + sm * .8;
+  g += '<g id="wchip"><rect x="' + (cx - 60) + '" y="' + f1(ct) + '" width="120" height="' + f1(chipH) + '" rx="' + f1(chipH / 2) + '" fill="' + chipFill + '"/><text x="' + cx + '" y="' + f1(ct + chipH / 2) + '" text-anchor="middle" dominant-baseline="central" style="font-size:' + f1(sm * .9) + 'px;font-weight:680;fill:' + chipInk + '">' + chip + '</text></g>';
+  const ko = rS + sw / 2 + 3;
+  g += '<g class="knob" id="knob" style="transform-origin:' + cx + 'px ' + cy + 'px;transform:rotate(' + (wheel._rot || 0) + 'deg);opacity:' + (onDial ? 1 : 0) + '"><path d="M' + cx + ' ' + f1(cy - ko) + 'l-7.5 -12.5h15z" fill="#fff" stroke="#0c2236" stroke-width="1.5" stroke-linejoin="round"/></g>';
+  wheel.innerHTML = g;
+  const tx = wheel.querySelector('#wchip text'), rc = wheel.querySelector('#wchip rect');
+  let w = 0; try { w = tx.getComputedTextLength(); } catch (e) { /* not rendered yet */ }
+  w = (w || chip.length * sm * .5) + sm * 1.8; rc.setAttribute('x', f1(cx - w / 2)); rc.setAttribute('width', f1(w));
+  const knob = $('#knob'), rot = onDial ? target * step : (wheel._rot || 0);
+  requestAnimationFrame(() => { knob.style.transform = 'rotate(' + rot + 'deg)'; wheel._rot = rot; });
+}
+const segTip = g => { const r = g.getBoundingClientRect(); showTip(dayTip(+g.dataset.i), r.right, r.top); };
+wheel.addEventListener('pointermove', e => { const g = e.target.closest('.sg'); if (g) showTip(dayTip(+g.dataset.i), e.clientX, e.clientY); else hideTip(); });
+wheel.addEventListener('pointerleave', hideTip);
+wheel.addEventListener('click', e => { const g = e.target.closest('.sg'); if (g) segTip(g); });
+wheel.addEventListener('focusin', e => { const g = e.target.closest('.sg'); if (g) segTip(g); });
+wheel.addEventListener('focusout', hideTip);
+const roWheel = new ResizeObserver(() => drawWheel()); roWheel.observe(wheel);
+
+/* ---------- forecast chart ---------- */
+const fc = $('#fc');
+function pastBalances(from, to) {
+  const out = [], fl = S.ctx.ledger.flows; let b = S.ctx.ledger.open, j = 0;
+  for (let d = S.ctx.W; d <= to; d++) { while (j < fl.length && fl[j].day <= d) { b += fl[j].amount; j++; } if (d >= from) out.push({ d, v: b }); }
+  return out;
+}
+function ticks(lo, hi, n) {
+  const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => span / v <= n) || mag * 10;
+  const out = []; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-6; v += st) out.push(Math.round(v)); return out;
+}
+let fcGeo = null;
+function flowsByDay(x0, x1) {
+  const now = S.ctx.now, out = {};
+  const add = (d, v) => { if (d < x0 || d > x1 || !v) return; const o = out[d] || (out[d] = { in: 0, out: 0 }); if (v > 0) o.in += v; else o.out -= v; };
+  S.ctx.ledger.flows.forEach(f => { if (f.day < now) add(f.day, f.amount); });
+  R.res.det.forEach(p => add(p.A, p.amount));
+  R.res.bills.forEach(b => add(b.day, b.sign * b.amount));
+  return out;
+}
+function drawFC() {
+  if (!R || view !== 'clock') return;
+  const W = fc.clientWidth, H = fc.clientHeight; if (!W || !H) return;
+  const now = S.ctx.now, past = S.ctx.ledger.flows.length ? pastBalances(Math.max(S.ctx.W, now - 21), now - 1) : [];
+  const fut = R.res.days, narrow = W < 520, sH = narrow ? 52 : 66;
+  const m = { l: 58, r: narrow ? 14 : 96, t: 22, b: sH + 46 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const x0 = past.length ? past[0].d : now, x1 = now + fut.length - 1;
+  let lo = 0, hi = R.res.cushion;
+  past.forEach(p => { lo = Math.min(lo, p.v); hi = Math.max(hi, p.v); });
+  fut.forEach(x => { lo = Math.min(lo, x.p10); hi = Math.max(hi, x.p90); });
+  const pad = (hi - lo) * .08; lo -= pad; hi += pad;
+  const X = d => m.l + (d - x0) / Math.max(1, x1 - x0) * pw, Y = v => m.t + (hi - v) / (hi - lo) * ph;
+  const sy = m.t + ph + 14 + sH / 2, hh = sH / 2 - 3, bottom = sy + sH / 2;
+  let g = '';
+  if (lo < 0) g += '<rect x="' + m.l + '" y="' + Y(0) + '" width="' + pw + '" height="' + (m.t + ph - Y(0)) + '" fill="var(--short)" opacity=".07"/>';
+  ticks(lo, hi, narrow ? 4 : 6).forEach(v => { g += '<line x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? 'var(--line2)' : 'var(--line)') + '" stroke-width="1"/><text x="' + (m.l - 8) + '" y="' + Y(v) + '" text-anchor="end" dominant-baseline="central">' + (v === 0 ? '$0' : M(v, 'k')) + '</text>'; });
+  const cy = Y(R.res.cushion);
+  g += '<line x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + cy + '" y2="' + cy + '" stroke="var(--tight)" stroke-width="1.5"/>';
+  if (!narrow) g += '<text class="lbl" x="' + (m.l + pw + 8) + '" y="' + cy + '" dominant-baseline="central">Cushion ' + M(R.res.cushion, 'k') + '</text>';
+  let band = 'M'; fut.forEach((x, i) => { band += (i ? 'L' : '') + X(x.d) + ' ' + Y(x.p90); }); for (let i = fut.length - 1; i >= 0; i--) band += 'L' + X(fut[i].d) + ' ' + Y(fut[i].p10); band += 'Z';
+  g += '<path d="' + band + '" fill="var(--accw)"/>';
+  if (past.length) g += '<path d="' + past.map((p, i) => (i ? 'L' : 'M') + X(p.d) + ' ' + Y(p.v)).join('') + 'L' + X(now) + ' ' + Y(R.res.start) + '" fill="none" stroke="var(--ink3)" stroke-width="1.75" stroke-linejoin="round"/>';
+  g += '<path d="M' + X(now) + ' ' + Y(R.res.start) + fut.map(x => 'L' + X(x.d) + ' ' + Y(x.p50)).join('') + '" fill="none" stroke="var(--acc)" stroke-width="2.25" stroke-linejoin="round"/>';
+  g += '<line x1="' + X(now) + '" x2="' + X(now) + '" y1="' + m.t + '" y2="' + bottom + '" stroke="var(--ink3)" stroke-width="1" stroke-dasharray="3 3"/><text class="lbl" x="' + (X(now) + 6) + '" y="' + (m.t + 4) + '" dominant-baseline="hanging" style="fill:var(--ink);font-weight:650">Today</text>';
+  let li = 0; fut.slice(0, 30).forEach((x, i) => { if (x.p50 < fut[li].p50) li = i; });
+  const lx = X(fut[li].d), ly = Y(fut[li].p50), right = lx > m.l + pw * .62;
+  g += '<circle cx="' + lx + '" cy="' + ly + '" r="5.5" fill="' + (fut[li].p50 < 0 ? 'var(--short)' : 'var(--acc)') + '" stroke="var(--bg)" stroke-width="2"/>';
+  const ldy = ly + 22 > m.t + ph - 4 ? -14 : 20;
+  g += '<text class="lbl" x="' + (lx + (right ? -10 : 10)) + '" y="' + (ly + ldy) + '" text-anchor="' + (right ? 'end' : 'start') + '" style="fill:var(--ink);font-weight:680">Lowest ' + M(fut[li].p50) + ', ' + E.fmt(fut[li].d, 'md') + '</text>';
+  if (!narrow) { const ex = fut[fut.length - 1]; let ey = Y(ex.p50); if (Math.abs(ey - cy) < 16) ey = cy + (ey < cy ? -16 : 16); g += '<text class="lbl" x="' + (m.l + pw + 8) + '" y="' + ey + '" dominant-baseline="central" style="fill:var(--ink)">Likely</text>'; }
+  /* money in and out, one bar per day, on its own baseline under the balance */
+  const fl = flowsByDay(x0, x1), keys = Object.keys(fl).map(Number);
+  const fmax = Math.max(1, ...keys.map(d => Math.max(fl[d].in, fl[d].out)));
+  const bw = Math.max(2, Math.min(9, pw / Math.max(1, x1 - x0) * .55));
+  g += '<line x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + sy + '" y2="' + sy + '" stroke="var(--line2)"/>';
+  g += '<text x="' + (m.l - 8) + '" y="' + (sy - hh / 2) + '" text-anchor="end" dominant-baseline="central">In</text><text x="' + (m.l - 8) + '" y="' + (sy + hh / 2) + '" text-anchor="end" dominant-baseline="central">Out</text>';
+  keys.forEach(d => {
+    const o = fl[d], x = X(d) - bw / 2, op = d < now ? .45 : 1;
+    if (o.in > 0) { const h = Math.max(1.5, o.in / fmax * hh); g += '<rect x="' + x + '" y="' + (sy - h - 1) + '" width="' + bw + '" height="' + h + '" rx="1.5" fill="var(--acc)" opacity="' + op + '"/>'; }
+    if (o.out > 0) { const h = Math.max(1.5, o.out / fmax * hh); g += '<rect x="' + x + '" y="' + (sy + 1) + '" width="' + bw + '" height="' + h + '" rx="1.5" fill="var(--short)" opacity="' + op + '"/>'; }
+  });
+  for (let d = x0; d <= x1; d++) { if (E.wd(d) !== 1) continue; const k = Math.round((d - x0) / 7); if (narrow && k % 2) continue; g += '<text x="' + X(d) + '" y="' + (bottom + 20) + '" text-anchor="middle">' + E.fmt(d, 'md') + '</text>'; }
+  g += '<line id="xh" x1="0" x2="0" y1="' + m.t + '" y2="' + bottom + '" stroke="var(--ink3)" stroke-width="1" opacity="0"/><circle id="xd" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2" opacity="0"/>';
+  g += '<rect id="hit" x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + (bottom - m.t) + '" fill="transparent" tabindex="0" aria-label="Move across the chart to read each day"/>';
+  fc.innerHTML = g;
+  fcGeo = { X, Y, x0, x1, m, pw, past, fut, now };
+}
+function fcAt(clientX) {
+  const r = fc.getBoundingClientRect(), g = fcGeo; if (!g) return null;
+  const d = Math.round(g.x0 + (clientX - r.left - g.m.l) / g.pw * (g.x1 - g.x0));
+  return Math.max(g.x0, Math.min(g.x1, d));
+}
+function fcShow(d, cx, cy) {
+  const g = fcGeo, xh = $('#xh'), xd = $('#xd'); if (!g || !xh) return;
+  let v, html;
+  if (d >= g.now) { const i = d - g.now, x = g.fut[i]; v = x.p50; html = dayTip(i); }
+  else { const p = g.past.find(q => q.d === d); if (!p) return; v = p.v; const fl = S.ctx.ledger.flows.filter(f => f.day === d); html = '<div class="d">' + E.fmt(d, 'long') + '</div><b>' + M(v) + '</b> <span class="d">actual at day’s end</span>' + fl.map(f => '<div class="r"><span>' + esc(f.label) + '</span><span>' + (f.amount >= 0 ? '+' : '−') + M(Math.abs(f.amount)) + '</span></div>').join(''); }
+  xh.setAttribute('x1', g.X(d)); xh.setAttribute('x2', g.X(d)); xh.setAttribute('opacity', 1);
+  xd.setAttribute('cx', g.X(d)); xd.setAttribute('cy', g.Y(v)); xd.setAttribute('opacity', 1); xd.setAttribute('fill', d >= g.now ? 'var(--acc)' : 'var(--ink3)');
+  showTip(html, cx, cy);
+}
+fc.addEventListener('pointermove', e => { const d = fcAt(e.clientX); if (d != null) fcShow(d, e.clientX, e.clientY); });
+fc.addEventListener('pointerleave', () => { hideTip(); const xh = $('#xh'), xd = $('#xd'); if (xh) { xh.setAttribute('opacity', 0); xd.setAttribute('opacity', 0); } });
+fc.addEventListener('keydown', e => {
+  if (!fcGeo || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+  e.preventDefault(); fc._d = Math.max(fcGeo.x0, Math.min(fcGeo.x1, (fc._d == null ? fcGeo.now : fc._d) + (e.key === 'ArrowRight' ? 1 : -1)));
+  const r = fc.getBoundingClientRect(); fcShow(fc._d, r.left + fcGeo.X(fc._d), r.top + 40);
+});
+const roFC = new ResizeObserver(() => drawFC()); roFC.observe(fc);
+
+/* ---------- payers view ---------- */
+function renderPayers() {
+  const prm = R.res.prm, ps = S.ctx.payers;
+  const rows = ps.map(p => ({ p, m: prm[p.id], cd: E.cashDays(prm[p.id]) }));
+  const plans = rows.filter(r => !r.p.card);
+  const worst = plans.slice().sort((a, b) => b.cd.avg - a.cd.avg)[0];
+  const maxD = Math.max(28, ...rows.map(r => r.cd.hi + 2));
+  const nLocal = rows.reduce((s, r) => s + r.m.nLocal, 0), nNet = plans.reduce((s, r) => s + (r.m.net ? r.m.net.n : 0), 0);
+  $('#ptitle').textContent = worst ? worst.p.name + ' holds your money longest: about ' + Math.round(worst.cd.avg) + ' days' : 'How your payers really pay';
+  $('#plead').textContent = 'Card sales land the next business day. The plans take ' + Math.round(Math.min(...plans.map(r => r.cd.avg))) + ' to ' + Math.round(Math.max(...plans.map(r => r.cd.avg))) + ' days from claim to cash, learned from ' + nLocal + ' payouts here' + (nNet ? ' and ' + nNet.toLocaleString('en-US') + ' at other pharmacies in the last 8 weeks.' : '.');
+  $('#prows').innerHTML = rows.map(({ p, m, cd }) => {
+    const pct = v => Math.max(0, Math.min(100, v / maxD * 100));
+    let netTick = '';
+    if (m.netMode != null) { const nd = E.cashDays(Object.assign({}, m, { Lmode: m.netMode })); netTick = '<i class="nt" style="left:' + pct(nd.avg) + '%" title="Other pharmacies: about ' + Math.round(nd.avg) + ' days"></i>'; }
+    const cover = p.card ? 'Sales up to the day before' : 'Covers claims up to ' + m.Lmode + ' days before';
+    return '<div class="prow"><div class="nm">' + esc(p.name) + '<small>' + esc(p.kind) + '</small></div><div class="pays">' + E.cadText(m.cad) + '<small>' + cover + '</small></div><div class="trk"><div class="track" role="img" aria-label="' + esc(p.name) + ': about ' + Math.round(cd.avg) + ' days from claim to cash, range ' + cd.lo + ' to ' + cd.hi + '"><i class="rail"></i><i class="rng" style="left:' + pct(cd.lo) + '%;width:' + Math.max(2, pct(cd.hi) - pct(cd.lo)) + '%"></i>' + netTick + '<i class="avg" style="left:' + pct(cd.avg) + '%"></i><span class="tv" style="left:' + Math.max(6, Math.min(94, pct(cd.avg))) + '%">' + (p.card ? '1 to 3 days' : Math.round(cd.avg) + ' days') + '</span></div></div><div class="num" data-l="On time">' + (m.onTime == null ? 'New' : Math.round(m.onTime * 100) + '%') + '</div><div class="num" data-l="Fees">' + (m.fee * 100).toFixed(1) + '%</div></div>';
+  }).join('');
+  const st = []; for (let v = 0; v <= maxD; v += 7) st.push('<span>' + v + (v === 0 ? '' : 'd') + '</span>');
+  $('#pscale').innerHTML = st.join('');
+  const notes = R.hu.filter(h => h.type === 'payer' || h.type === 'note' || h.type === 'late');
+  $('#pnotes').innerHTML = notes.map(huItem).join('');
+}
+
+/* ---------- learning view ---------- */
+const lcv = $('#lc');
+function accData() { const a = E.accuracy(S.ctx, S.ctx.now, 14); return a.map((x, i) => { const w = a.slice(Math.max(0, i - 13), i + 1), av = k => w.reduce((s, y) => s + y[k], 0) / w.length; return { d: x.d, cc: av('cc') * 100, cp: av('cp') * 100 }; }).filter(x => x.d >= S.ctx.W + 21); }
+function renderLearning() {
+  const ad = accData(), lastA = ad[ad.length - 1];
+  const cc = lastA ? Math.round(lastA.cc) : 0, cp = lastA ? Math.round(lastA.cp) : 0;
+  $('#ltitle').textContent = ad.length ? 'Off by ' + cc + '% on the next two weeks of income' : 'Not enough history yet';
+  $('#llead').textContent = ad.length ? 'A copycat with no history has to guess that every plan pays 14 days after the claim. Over the same weeks it missed by ' + cp + '%. Each payout makes the clock sharper; a copycat starting today starts from zero.' : 'The clock needs about three weeks of claims and deposits before it can grade itself.';
+  const prm = R.res.prm, plans = S.ctx.payers.filter(p => !p.card), nLocal = S.ctx.payers.reduce((s, p) => s + prm[p.id].nLocal, 0);
+  const pers = plans.map(p => prm[p.id]).find(m => m.netMode != null && m.localMode != null && m.localMode !== m.netMode && m.nLocal >= 2);
+  const drift = R.hu.find(h => h.type === 'payer');
+  const netN = plans.reduce((s, p) => s + (prm[p.id].net ? prm[p.id].net.n : 0), 0);
+  const stat = (n, h, p) => '<div class="stat"><div class="big tn">' + n + '</div><h3>' + h + '</h3><p>' + p + '</p></div>';
+  $('#three').innerHTML = stat(nLocal, 'Payouts learned at your pharmacy', pers ? 'That is how it knows ' + esc(pers.name) + ' covers claims up to ' + pers.localMode + ' days before payday for you, not ' + pers.netMode + ' like most pharmacies.' : 'Each one teaches it which claims a payer covered and how late it landed.')
+    + (S.ctx.net ? stat(S.ctx.pharmacies, 'Pharmacies teaching it together', drift ? 'When ' + esc(drift.name) + ' started paying ' + drift.shift + ' days later on ' + E.fmt(drift.at) + ', ' + drift.count + ' pharmacies showed it before your own payout did.' : 'It has watched ' + netN.toLocaleString('en-US') + ' plan payouts across them in the last 8 weeks, so a change at one payer shows up within days.')
+      : stat(1, 'Pharmacy teaching it: yours', 'On Finlo, the same clock would also learn from every other pharmacy’s payouts, so payer changes show up before they reach you.'))
+    + stat(0, 'Patient records read', 'It works from daily totals: what each payer owes and what landed in the bank. A file with patient or drug columns is refused.');
+  const rows = S.log.slice().reverse().slice(0, 60);
+  $('#logbody').innerHTML = rows.length ? rows.map(r => '<tr><td class="n">' + E.fmt(r.day) + '</td><td>' + esc(r.what) + '</td><td>' + esc(r.said || '') + '</td></tr>').join('') : '<tr><td colspan="3" style="color:var(--ink2)">Nothing yet. Press Next day or Play 2 weeks.</td></tr>';
+  drawLC();
+}
+let lcGeo = null;
+function drawLC() {
+  if (view !== 'learning') return;
+  const W = lcv.clientWidth, H = lcv.clientHeight; if (!W || !H) return;
+  const data = accData(); if (data.length < 2) { lcv.innerHTML = ''; return; }
+  const narrow = W < 520, m = { l: 44, r: narrow ? 14 : 112, t: 16, b: 32 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const x0 = data[0].d, x1 = data[data.length - 1].d, hi = Math.max(10, ...data.map(x => Math.max(x.cc, x.cp))) * 1.1;
+  const X = d => m.l + (d - x0) / Math.max(1, x1 - x0) * pw, Y = v => m.t + (hi - v) / hi * ph;
+  let g = '';
+  ticks(0, hi, 4).forEach(v => { g += '<line x1="' + m.l + '" x2="' + (m.l + pw) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 0 ? 'var(--line2)' : 'var(--line)') + '"/><text x="' + (m.l - 8) + '" y="' + Y(v) + '" text-anchor="end" dominant-baseline="central">' + v + '%</text>'; });
+  for (let d = x0; d <= x1; d++) { if (E.wd(d) !== 1) continue; const k = Math.round((d - x0) / 7); if (k % (narrow ? 3 : 2)) continue; g += '<text x="' + X(d) + '" y="' + (m.t + ph + 20) + '" text-anchor="middle">' + E.fmt(d, 'md') + '</text>'; }
+  const path = k => data.map((x, i) => (i ? 'L' : 'M') + X(x.d) + ' ' + Y(x[k])).join('');
+  g += '<path d="' + path('cp') + '" fill="none" stroke="var(--ink3)" stroke-width="2" stroke-linejoin="round"/><path d="' + path('cc') + '" fill="none" stroke="var(--acc)" stroke-width="2.25" stroke-linejoin="round"/>';
+  const e = data[data.length - 1];
+  g += '<circle cx="' + X(e.d) + '" cy="' + Y(e.cc) + '" r="4.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><circle cx="' + X(e.d) + '" cy="' + Y(e.cp) + '" r="4.5" fill="var(--ink3)" stroke="var(--bg)" stroke-width="2"/>';
+  if (!narrow) {
+    let ya = Y(e.cc), yb = Y(e.cp); if (Math.abs(ya - yb) < 18) { if (ya > yb) ya = yb + 18; else yb = ya + 18; }
+    g += '<text class="lbl" x="' + (X(e.d) + 10) + '" y="' + ya + '" dominant-baseline="central" style="fill:var(--ink);font-weight:650">Cash Clock ' + Math.round(e.cc) + '%</text><text class="lbl" x="' + (X(e.d) + 10) + '" y="' + yb + '" dominant-baseline="central">Copycat ' + Math.round(e.cp) + '%</text>';
+  }
+  g += '<line id="lxh" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" stroke="var(--ink3)" opacity="0"/><rect x="' + m.l + '" y="' + m.t + '" width="' + pw + '" height="' + ph + '" fill="transparent"/>';
+  lcv.innerHTML = g; lcGeo = { X, x0, x1, m, pw, data };
+}
+lcv.addEventListener('pointermove', ev => {
+  const g = lcGeo; if (!g) return; const r = lcv.getBoundingClientRect();
+  const d = Math.round(g.x0 + (ev.clientX - r.left - g.m.l) / g.pw * (g.x1 - g.x0)), x = g.data.find(q => q.d === d); if (!x) return;
+  const l = $('#lxh'); l.setAttribute('x1', g.X(d)); l.setAttribute('x2', g.X(d)); l.setAttribute('opacity', 1);
+  const sw = c => '<i style="display:inline-block;width:14px;height:2px;background:' + c + ';vertical-align:middle;margin-right:6px"></i>';
+  showTip('<div class="d">Two weeks from ' + E.fmt(d) + '</div><div class="r"><span>' + sw('var(--acc)') + 'Cash Clock</span><span>' + x.cc.toFixed(1) + '% off</span></div><div class="r"><span>' + sw('var(--ink3)') + 'Copycat</span><span>' + x.cp.toFixed(1) + '% off</span></div>', ev.clientX, ev.clientY);
+});
+lcv.addEventListener('pointerleave', () => { hideTip(); const l = $('#lxh'); if (l) l.setAttribute('opacity', 0); });
+const roLC = new ResizeObserver(() => drawLC()); roLC.observe(lcv);
+
+/* ---------- numbers view ---------- */
+const WDO = E.WDL.map((n, i) => '<option value="' + i + '">' + n + '</option>').join('');
+function schedFields(b, i) {
+  const r = b.rule, t = r.type;
+  const sel = '<select class="inp" data-r="' + i + '" data-k="type" aria-label="How often">' + [['monthly', 'Monthly'], ['semimonthly', 'Twice a month'], ['biweekly', 'Every 2 weeks'], ['weekly', 'Weekly']].map(o => '<option value="' + o[0] + '"' + (o[0] === t ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>';
+  let more = '';
+  if (t === 'monthly') more = '<input class="inp" type="number" min="1" max="31" data-r="' + i + '" data-k="dom" value="' + r.dom + '" aria-label="Day of the month">';
+  if (t === 'semimonthly') more = '<input class="inp" type="number" min="1" max="31" data-r="' + i + '" data-k="d0" value="' + r.doms[0] + '" aria-label="First day"><input class="inp" type="number" min="1" max="31" data-r="' + i + '" data-k="d1" value="' + r.doms[1] + '" aria-label="Second day">';
+  if (t === 'biweekly') { const nx = E.schedAfter(r, S.ctx.now - 1); more = '<input class="inp" type="date" data-r="' + i + '" data-k="anchor" value="' + ymd(nx) + '" aria-label="Next date">'; }
+  if (t === 'weekly') more = '<select class="inp" data-r="' + i + '" data-k="wd" aria-label="Weekday">' + WDO.replace('value="' + r.wd + '"', 'value="' + r.wd + '" selected') + '</select>';
+  return '<div class="sch">' + sel + more + '</div>';
+}
+function renderNumbers() {
+  const own = S.mode === 'own';
+  $('#n-cash').value = Math.round(own ? S.ctx.ledger.open : R.res.start); $('#n-cash').disabled = !own;
+  $('#n-cash-h').textContent = own ? 'What is in the bank this morning.' : 'Worked out from ' + S.ctx.name + '’s bank history.';
+  $('#n-cush').value = S.plan.cushion; $('#n-loc').value = S.plan.credit.limit; $('#n-apr').value = +(S.plan.credit.apr * 100).toFixed(2);
+  $('#rec').innerHTML = S.plan.recurring.map((b, i) => '<div class="bill"><label class="f-name"><span class="mini">Bill</span><input class="inp" data-r="' + i + '" data-k="name" value="' + esc(b.name) + '"></label><label class="f-amt"><span class="mini">Amount</span>' + (b.derive ? '<span class="ro">From purchases</span>' : '<input class="inp" data-r="' + i + '" data-k="amount" inputmode="decimal" value="' + Math.round(b.amount) + '">') + '</label><div class="f-when"><span class="mini">When</span>' + schedFields(b, i) + '</div><button class="x" type="button" data-delr="' + i + '" aria-label="Remove ' + esc(b.name) + '">×</button></div>').join('');
+  const ones = S.plan.oneoffs.map((o, i) => ({ o, i })).filter(x => x.o.kind !== 'credit');
+  $('#one').innerHTML = ones.length ? ones.map(({ o, i }) => '<div class="bill one"><label class="f-name"><span class="mini">Bill</span><input class="inp" data-o="' + i + '" data-k="name" value="' + esc(o.name) + '"></label><label class="f-amt"><span class="mini">Amount</span><input class="inp" data-o="' + i + '" data-k="amount" inputmode="decimal" value="' + Math.round(o.amount) + '"></label><label class="f-due"><span class="mini">Due</span><input class="inp" type="date" data-o="' + i + '" data-k="day" value="' + ymd(o.day) + '"></label><label class="chk"><input type="checkbox" data-o="' + i + '" data-k="movable"' + (o.movable ? ' checked' : '') + '>Can move</label><button class="x" type="button" data-delo="' + i + '" aria-label="Remove ' + esc(o.name) + '">×</button></div>').join('') : '<p class="empty">None yet.</p>';
+  $('#backsample').hidden = !own;
+  $('#nlead').textContent = own ? 'These bills started as the sample pharmacy’s. Change them to yours and the clock redraws at once.' : 'Edit anything here and the clock redraws at once. Everything stays in this browser.';
+}
+let rt = null;
+function soon() { clearTimeout(rt); rt = setTimeout(() => { compute(); renderAll(false); save(); }, 250); }
+$('#v-numbers').addEventListener('input', e => {
+  const t = e.target, k = t.dataset.k;
+  if (t.id === 'n-cush') { const v = num(t.value); if (v != null) { S.plan.cushion = Math.max(0, v); soon(); } return; }
+  if (t.id === 'n-loc') { const v = num(t.value); if (v != null) { S.plan.credit.limit = Math.max(0, v); soon(); } return; }
+  if (t.id === 'n-apr') { const v = num(t.value); if (v != null) { S.plan.credit.apr = Math.max(0, v) / 100; soon(); } return; }
+  if (t.id === 'n-cash' && S.mode === 'own') { const v = num(t.value); if (v != null) { S.ctx.ledger.open = v; S.own.cash = v; soon(); } return; }
+  if (t.dataset.r != null && k) {
+    const b = S.plan.recurring[+t.dataset.r];
+    if (k === 'name') b.name = t.value;
+    else if (k === 'amount') { const v = num(t.value); if (v == null) return; b.amount = v; }
+    else if (k === 'dom') { const v = num(t.value); if (!v) return; b.rule.dom = Math.max(1, Math.min(31, v | 0)); }
+    else if (k === 'd0' || k === 'd1') { const v = num(t.value); if (!v) return; b.rule.doms[k === 'd0' ? 0 : 1] = Math.max(1, Math.min(31, v | 0)); }
+    else if (k === 'anchor') { const d = E.parseDay(t.value); if (d == null) return; b.rule.anchor = d; }
+    else if (k === 'wd') b.rule.wd = +t.value;
+    else if (k === 'type') { const nx = S.ctx.now; b.rule = t.value === 'monthly' ? { type: 'monthly', dom: 1 } : t.value === 'semimonthly' ? { type: 'semimonthly', doms: [10, 25] } : t.value === 'biweekly' ? { type: 'biweekly', wd: E.wd(E.nextBiz(nx)), anchor: E.nextBiz(nx) } : { type: 'weekly', wd: 5 }; renderNumbers(); }
+    soon(); return;
+  }
+  if (t.dataset.o != null && k) {
+    const o = S.plan.oneoffs[+t.dataset.o];
+    if (k === 'name') o.name = t.value;
+    else if (k === 'amount') { const v = num(t.value); if (v == null) return; o.amount = v; }
+    else if (k === 'day') { const d = E.parseDay(t.value); if (d == null) return; o.day = d; }
+    else if (k === 'movable') o.movable = t.checked;
+    soon();
+  }
+});
+$('#v-numbers').addEventListener('change', e => { if (e.target.dataset.k === 'movable' || e.target.dataset.k === 'type') e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+$('#v-numbers').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.delr != null) { S.plan.recurring.splice(+t.dataset.delr, 1); renderNumbers(); soon(); }
+  if (t.dataset.delo != null) { S.plan.oneoffs.splice(+t.dataset.delo, 1); renderNumbers(); soon(); }
+  if (t.id === 'addrec') { S.plan.recurring.push({ id: 'r' + Date.now(), name: 'New bill', kind: 'other', rule: { type: 'monthly', dom: 1 }, amount: 1000 }); renderNumbers(); soon(); }
+  if (t.id === 'addone') { S.plan.oneoffs.push({ id: 'o' + Date.now(), name: 'New bill', amount: 1000, day: E.nextBiz(S.ctx.now + 7), movable: true, kind: 'oneoff' }); renderNumbers(); soon(); }
+  if (t.id === 'fillsample') {
+    const smp = E.initSample(SAMPLE_T0).ctx;
+    $('#t-claims').value = E.sampleCSV(smp, 'claims'); $('#t-deps').value = E.sampleCSV(smp, 'deposits'); $('#o-cash').value = '45000';
+    $('#ownmsg').innerHTML = '<div class="msg ok">Sample files filled in: ' + $('#t-claims').value.split('\n').length + ' claim rows and ' + $('#t-deps').value.split('\n').length + ' deposits. Press Use my numbers.</div>';
+  }
+  if (t.id === 'useown') {
+    const cash = num($('#o-cash').value);
+    if (cash == null) { $('#ownmsg').innerHTML = '<div class="msg err">Enter the cash in the bank today, then try again.</div>'; return; }
+    stop();
+    const err = startOwn({ claims: $('#t-claims').value, deps: $('#t-deps').value, cash });
+    if (err) { $('#ownmsg').innerHTML = '<div class="msg err">' + esc(err) + '</div>'; return; }
+    $('#ownmsg').innerHTML = '<div class="msg ok">Read ' + S.info.claims + ' claim rows and ' + S.info.deposits + ' deposits for ' + S.info.payers + ' payers, ' + E.fmt(S.info.from) + ' to ' + E.fmt(S.info.to) + '.' + (S.info.skipped ? ' Skipped ' + S.info.skipped + ' rows without a date, payer or amount.' : '') + '</div>';
+    compute(); renderAll(true); save();
+  }
+  if (t.id === 'backsample') { stop(); startSample(null); $('#ownmsg').innerHTML = ''; compute(); renderAll(true); save(); }
+});
+['claims', 'deps'].forEach(k => $('#f-' + k).addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { $('#t-' + k).value = await f.text(); } catch (er) { $('#ownmsg').innerHTML = '<div class="msg err">Could not read that file. Paste its contents into the box instead.</div>'; } }));
+
+/* ---------- fixes ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.fix) {
+    const [hid, k] = b.dataset.fix.split('|'), h = R.hu.find(x => x.id === hid); if (!h || !h.fixes) return;
+    const o = h.fixes.filter(f => f.low > h.low + 200)[+k]; if (!o) return;
+    S.plan = E.applyFix(S.plan, o, S.ctx.now);
+    S.log.push({ day: S.ctx.now, what: 'Applied: ' + fixText(o).a.replace(/<[^>]+>/g, ''), said: o.fixes ? 'Clears the crunch' : 'Helps' });
+    compute(); renderAll(false); save();
+  }
+  if (b.dataset.undo) { const f = S.plan.fixes.find(x => x.id === b.dataset.undo); S.plan = E.undoFix(S.plan, b.dataset.undo); if (f) S.log.push({ day: S.ctx.now, what: 'Undid: ' + (f.type === 'move' ? 'moving the ' + lc(f.name) : f.type === 'loc' ? 'the credit line draw' : 'the wholesaler extension'), said: '' }); compute(); renderAll(false); save(); }
+});
+
+/* ---------- time ---------- */
+function step() {
+  if (S.mode !== 'sample' || S.ctx.now - S.ctx.T0 >= MAXOFF) return false;
+  const d = S.ctx.now, before = R.res, ev = E.advance(S.ctx, S.plan), parts = [];
+  ev.filter(x => x.type === 'in').forEach(x => {
+    const p = S.ctx.payers.find(q => q.id === x.payer);
+    if (p.card) return;
+    const near = before.det.filter(q => q.payer === x.payer && Math.abs(q.A - d) <= 7).sort((a, b) => Math.abs(a.A - d) - Math.abs(b.A - d))[0];
+    const said = !near ? 'Not expected' : near.A === d ? M(near.amount) + ', that day' : M(near.amount) + ', ' + E.fmt(near.A);
+    S.log.push({ day: d, what: p.name + ' paid ' + M(x.amount), said });
+    parts.push('<b>' + esc(p.name) + '</b> paid ' + M(x.amount) + (near && near.A === d ? ', the day the clock said' : near ? ', clock said ' + E.fmt(near.A, 'md') : ''));
+  });
+  const cardIn = ev.filter(x => x.type === 'in' && S.ctx.payers.find(q => q.id === x.payer).card).reduce((s, x) => s + x.amount, 0);
+  if (cardIn) parts.push('card sales ' + M(cardIn));
+  ev.filter(x => x.type === 'out').forEach(x => parts.push(esc(lc(x.name)) + ' ' + M(x.amount) + ' out'));
+  ev.filter(x => x.type === 'credit').forEach(x => parts.push('credit line ' + M(x.amount) + ' in'));
+  const bal = E.cashAt(S.ctx, S.ctx.now), was = E.cashAt(S.ctx, d);
+  if (bal < 0 && was >= 0) { const f = S.seen.short.find(x => x.from <= d + 2 && x.to >= d - 2); S.log.push({ day: d, what: 'Overdrawn: ' + M(bal) + ' at day’s end', said: f ? 'Flagged ' + E.fmt(f.at) + ', ' + (d - f.at) + ' days ahead' : 'Not flagged' }); }
+  if (bal >= 0 && was < 0) S.log.push({ day: d, what: 'Back above $0: ' + M(bal), said: '' });
+  news = '<b>' + E.fmt(d) + ':</b> ' + (parts.length ? parts.join(', ') : 'quiet day') + '. Balance <b' + (bal < 0 ? ' class="neg"' : '') + '>' + M(bal) + '</b>.';
+  compute(); return true;
+}
+function stop() { if (playing) { clearInterval(playing); playing = null; $('#play').textContent = 'Play 2 weeks'; } }
+$('#next').addEventListener('click', () => { stop(); if (step()) { renderAll(false); save(); } });
+$('#play').addEventListener('click', () => {
+  if (playing) { stop(); return; }
+  let n = 0; $('#play').textContent = 'Pause';
+  playing = setInterval(() => { if (n++ >= 14 || !step()) { stop(); save(); renderHeader(); return; } renderAll(false); save(); }, 520);
+});
+$('#restart').addEventListener('click', () => { stop(); try { localStorage.removeItem(KEY); } catch (e) { /* optional */ } startSample(null); compute(); renderAll(true); });
+
+/* ---------- views ---------- */
+function setView() {
+  const h = (location.hash || '#clock').slice(1); view = ['clock', 'payers', 'numbers', 'learning'].includes(h) ? h : 'clock';
+  document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.v === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  ['clock', 'payers', 'numbers', 'learning'].forEach(id => { $('#v-' + id).hidden = view !== id; });
+  hideTip();
+}
+function renderHeader() {
+  const own = S.mode === 'own', off = S.ctx.now - S.ctx.T0;
+  $('#pharm').textContent = S.ctx.name;
+  $('#modeline').textContent = own ? ', numbers from ' + E.fmt(S.info.from, 'md') + ' to ' + E.fmt(S.info.to, 'md') : ', a sample with 9 weeks of history';
+  $('#daylab').textContent = E.fmt(S.ctx.now);
+  $('#daysub').textContent = own ? 'Today' : 'Demo day ' + (off + 1);
+  ['next', 'play', 'restart'].forEach(id => { $('#' + id).hidden = own; });
+  $('#next').disabled = off >= MAXOFF; $('#play').disabled = off >= MAXOFF && !playing;
+  $('#news').innerHTML = news;
+}
+function renderAll(numbersToo) {
+  renderHeader(); setView();
+  renderClock();
+  renderPayers();
+  if (view === 'learning') renderLearning();
+  if (numbersToo || view !== 'numbers') renderNumbers();
+}
+window.addEventListener('hashchange', () => { setView(); window.scrollTo(0, 0); if (view === 'learning') renderLearning(); if (view === 'clock') { drawWheel(); drawFC(); } if (view === 'numbers') renderNumbers(); });
+
+/* ---------- start ---------- */
+const saved = load();
+if (saved && saved.mode === 'own' && saved.own) { if (startOwn(saved.own, saved.plan, saved.log)) startSample(null); }
+else startSample(saved && saved.mode === 'sample' ? saved : null);
+compute(); setView(); renderAll(true);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawWheel(); drawFC(); drawLC(); });
+}
+</script>
+</body>
+</html>
